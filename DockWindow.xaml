@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Notch2027 Bottom Dock"
         SizeToContent="Width"
-        Height="52"
+        Height="42"
         WindowStyle="None"
         AllowsTransparency="False"
         Background="Transparent"
@@ -12,7 +12,6 @@
         ResizeMode="NoResize"
         SizeChanged="DockWindow_SizeChanged">
 
-    <!-- WindowChrome + DWMWA_SYSTEMBACKDROP_TYPE gives REAL Windows 11 native Acrylic blur + smooth rounded corners! -->
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="0"
                       CornerRadius="0"
@@ -24,8 +23,8 @@
         <Style x:Key="DockAppButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="7,4,7,3"/>
-            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="Padding" Value="6,3,6,2"/>
+            <Setter Property="Margin" Value="1.5,0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="RenderTransformOrigin" Value="0.5,0.85"/>
             <Setter Property="RenderTransform">
@@ -40,7 +39,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                CornerRadius="10" Padding="{TemplateBinding Padding}">
+                                CornerRadius="8" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -56,18 +55,18 @@
                     <Trigger.EnterActions>
                         <BeginStoryboard>
                             <Storyboard>
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1.18" Duration="0:0:0.14"/>
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1.18" Duration="0:0:0.14"/>
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="-3" Duration="0:0:0.14"/>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1.15" Duration="0:0:0.12"/>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1.15" Duration="0:0:0.12"/>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="-2" Duration="0:0:0.12"/>
                             </Storyboard>
                         </BeginStoryboard>
                     </Trigger.EnterActions>
                     <Trigger.ExitActions>
                         <BeginStoryboard>
                             <Storyboard>
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1.0" Duration="0:0:0.14"/>
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1.0" Duration="0:0:0.14"/>
-                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="0" Duration="0:0:0.14"/>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1.0" Duration="0:0:0.12"/>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1.0" Duration="0:0:0.12"/>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="0" Duration="0:0:0.12"/>
                             </Storyboard>
                         </BeginStoryboard>
                     </Trigger.ExitActions>
@@ -76,57 +75,50 @@
         </Style>
     </Window.Resources>
 
-    <!-- Subtle obsidian glass tint over native Windows 11 Acrylic blur -->
-    <Border Background="#780C0E14" Padding="12,5">
+    <!-- Slim, low-profile smoked acrylic dock -->
+    <Border Background="#820A0D14" Padding="9,3">
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <!-- Show Desktop / 2027 Wallpaper -->
-            <Button Style="{StaticResource DockAppButtonStyle}" Padding="8,6"
-                    ToolTip="Show Desktop / 2027 Wallpaper (Win+D)"
+            <Button Style="{StaticResource DockAppButtonStyle}" Padding="6,5"
+                    ToolTip="Show Desktop (Win+D)"
                     Click="ShowDesktop_Click">
                 <Path Data="{StaticResource IconDesktop}" Style="{StaticResource MacIconStyle}"
-                      Width="17" Height="17" Stroke="#F6D88E"/>
+                      Width="14" Height="14" Stroke="#FFC66D"/>
             </Button>
 
-            <!-- Dynamic Running Apps (with hover lift & magnification!) -->
             <StackPanel x:Name="OpenAppsPanel" Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0"/>
 
-            <!-- Divider -->
-            <Border Width="1" Height="24" Background="#36FFFFFF" Margin="8,0"/>
+            <Border Width="1" Height="19" Background="#34FFFFFF" Margin="6,0"/>
 
-            <!-- Quick Connectivity & Control Center -->
-            <Button Style="{StaticResource DockAppButtonStyle}" Padding="8,6"
+            <Button Style="{StaticResource DockAppButtonStyle}" Padding="6,5"
                     ToolTip="Wi-Fi Settings" Click="Wifi_Click">
                 <Path Data="{StaticResource IconWifi}" Style="{StaticResource MacIconStyle}"
-                      Width="16" Height="16" Stroke="#F2F4F8"/>
+                      Width="14" Height="14" Stroke="#F2F4F8"/>
             </Button>
 
-            <Button Style="{StaticResource DockAppButtonStyle}" Padding="8,6"
+            <Button Style="{StaticResource DockAppButtonStyle}" Padding="6,5"
                     ToolTip="Bluetooth Settings" Click="Bluetooth_Click">
                 <Path Data="{StaticResource IconBluetooth}" Style="{StaticResource MacIconStyle}"
-                      Width="16" Height="16" Stroke="#F2F4F8"/>
+                      Width="14" Height="14" Stroke="#F2F4F8"/>
             </Button>
 
-            <Button Style="{StaticResource DockAppButtonStyle}" Padding="8,6"
-                    ToolTip="Quick Settings Control Center (Wi-Fi, Bluetooth, Brightness, Volume)"
+            <Button Style="{StaticResource DockAppButtonStyle}" Padding="6,5"
+                    ToolTip="Quick Settings Control Center (Win+A)"
                     Click="QuickSettings_Click">
                 <Path Data="{StaticResource IconSliders}" Style="{StaticResource MacIconStyle}"
-                      Width="16" Height="16" Stroke="{DynamicResource AccentBrush}"/>
+                      Width="14" Height="14" Stroke="{DynamicResource AccentBrush}"/>
             </Button>
 
-            <!-- Crisp High-Contrast Clock & Battery Pill -->
-            <Border Background="#1EFFFFFF" CornerRadius="10" Padding="10,5" Margin="6,0,2,0"
+            <Border Background="#1FFFFFFF" CornerRadius="8" Padding="8,3.5" Margin="5,0,1,0"
                     Cursor="Hand" MouseLeftButtonUp="QuickSettings_Click"
                     ToolTip="Click to open Quick Settings">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="DockClockText" Text="16:00"
                                Foreground="#FFFFFF"
-                               FontFamily="{StaticResource MacFont}"
-                               FontSize="12.5" FontWeight="SemiBold"/>
-                    <TextBlock Text=" · " Foreground="#77FFFFFF" FontSize="11"/>
+                               FontSize="11.5" FontWeight="SemiBold"/>
+                    <TextBlock Text=" · " Foreground="#77FFFFFF" FontSize="10"/>
                     <TextBlock x:Name="DockBatteryText" Text="100%"
                                Foreground="#D8DCE6"
-                               FontFamily="{StaticResource MacTextFont}"
-                               FontSize="11.5" FontWeight="Medium"/>
+                               FontSize="11" FontWeight="Medium"/>
                 </StackPanel>
             </Border>
         </StackPanel>

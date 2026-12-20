@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using Notch2027.Models;
 using Notch2027.Services;
 
@@ -10,30 +11,77 @@ namespace Notch2027.Planner;
 
 public partial class VisionMapView : System.Windows.Controls.UserControl
 {
+    private const string NorthStarNoteId = "vision-2027-north-star";
+
+    private static readonly System.Windows.Media.Color[] PillarColors =
+    {
+        System.Windows.Media.Color.FromRgb(255, 113, 133), // 1: Coral Rose
+        System.Windows.Media.Color.FromRgb(165, 139, 255), // 2: Electric Violet
+        System.Windows.Media.Color.FromRgb(56, 189, 248),  // 3: Sky Cyan
+        System.Windows.Media.Color.FromRgb(84, 221, 160),  // 4: Mint Emerald
+        System.Windows.Media.Color.FromRgb(255, 198, 109)  // 5: Warm Gold
+    };
+
     private readonly PlannerDbService _db;
+    private readonly DispatcherTimer _toastTimer;
     private List<VisionGoal> _goals = new();
     private VisionGoal? _selectedGoal;
 
-    // Pan state
     private bool _isPanning;
     private System.Windows.Point _panStart;
     private double _panOriginX, _panOriginY;
-
-    // Prompt callback
     private Action<string>? _promptAction;
 
     public VisionMapView(PlannerDbService db)
     {
         InitializeComponent();
         _db = db;
+
+        _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.2) };
+        _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); ToastBanner.Visibility = Visibility.Collapsed; };
+
         Loaded += (_, _) => Reload();
     }
+
+    private static System.Windows.Media.Color GetPillarColor(int slotIndex) =>
+        PillarColors[(Math.Max(1, slotIndex) - 1) % PillarColors.Length];
 
     public void Reload()
     {
         _goals = _db.GetVisionGoals();
+        if (_selectedGoal != null)
+            _selectedGoal = _goals.FirstOrDefault(g => g.SlotIndex == _selectedGoal.SlotIndex);
+
+        LoadNorthStar();
         RenderBreadcrumbs();
+        RenderInspector();
         RenderCanvas();
+    }
+
+    private void LoadNorthStar()
+    {
+        var n = _db.GetNotes().FirstOrDefault(x => x.Id == NorthStarNoteId);
+        NorthStarBox.Text = n?.Body ?? "Build unshakeable habits, ship work I'm proud of, and stay healthy every day.";
+    }
+
+    private void NorthStarBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        _db.SaveNote(new NoteItem
+        {
+            Id = NorthStarNoteId,
+            Title = "2027 North Star",
+            Body = NorthStarBox.Text.Trim(),
+            UpdatedAt = DateTime.Now.ToString("MMM d, HH:mm")
+        });
+    }
+
+    private void ShowToast(string message)
+    {
+        ToastText.Text = message;
+        ToastBanner.Visibility = Visibility.Visible;
+        MacMotion.AnimateViewAppear(ToastBanner);
+        _toastTimer.Stop();
+        _toastTimer.Start();
     }
 
     private void RenderBreadcrumbs()
@@ -43,13 +91,15 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
         var homeBtn = new System.Windows.Controls.Button
         {
             Style = (Style)FindResource("PillButtonStyle"),
-            Content = "✦ 2027 OVERVIEW",
+            Content = "✦ 2027 Constellation",
+            FontSize = 12,
+            Padding = new Thickness(14, 6, 14, 6),
             Margin = new Thickness(0, 0, 6, 0),
             Background = _selectedGoal == null
                 ? (System.Windows.Media.Brush)FindResource("NavActiveBackgroundBrush")
-                : new SolidColorBrush(System.Windows.Media.Color.FromArgb(28, 255, 255, 255)),
+                : new SolidColorBrush(System.Windows.Media.Color.FromArgb(42, 18, 28, 48)),
             Foreground = _selectedGoal == null
-                ? (System.Windows.Media.Brush)FindResource("GoldBrush")
+                ? System.Windows.Media.Brushes.White
                 : (System.Windows.Media.Brush)FindResource("TextSecondaryBrush")
         };
         homeBtn.Click += (_, _) => { _selectedGoal = null; ResetView(); Reload(); };
@@ -59,20 +109,95 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
         {
             var goal = g;
             bool active = _selectedGoal?.SlotIndex == goal.SlotIndex;
+            var pCol = GetPillarColor(goal.SlotIndex);
+
+            var row = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+            row.Children.Add(new Ellipse { Width = 7, Height = 7, Fill = new SolidColorBrush(pCol), Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(new TextBlock { Text = $"{goal.SlotIndex}  {goal.Title}", FontSize = 11.5, FontWeight = active ? FontWeights.SemiBold : FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center });
+
             var btn = new System.Windows.Controls.Button
             {
                 Style = (Style)FindResource("PillButtonStyle"),
-                Content = $"{goal.SlotIndex}  {goal.Title}",
+                Content = row,
+                Padding = new Thickness(12, 6, 12, 6),
                 Margin = new Thickness(0, 0, 6, 0),
                 Background = active
-                    ? (System.Windows.Media.Brush)FindResource("NavActiveBackgroundBrush")
-                    : new SolidColorBrush(System.Windows.Media.Color.FromArgb(24, 255, 255, 255)),
-                Foreground = active
-                    ? (System.Windows.Media.Brush)FindResource("TextPrimaryBrush")
-                    : (System.Windows.Media.Brush)FindResource("TextSecondaryBrush")
+                    ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(85, pCol.R, pCol.G, pCol.B))
+                    : new SolidColorBrush(System.Windows.Media.Color.FromArgb(38, 18, 28, 48)),
+                Foreground = active ? System.Windows.Media.Brushes.White : (System.Windows.Media.Brush)FindResource("TextSecondaryBrush")
             };
             btn.Click += (_, _) => { _selectedGoal = goal; ResetView(); Reload(); };
             BreadcrumbPanel.Children.Add(btn);
+        }
+    }
+
+    private void RenderInspector()
+    {
+        int totalNodes = _goals.Sum(g => g.TotalNodeCount);
+        int doneNodes = _goals.Sum(g => g.CompletedNodeCount);
+        double totalRatio = totalNodes > 0 ? (double)doneNodes / totalNodes : 0;
+
+        InspectorTotalPct.Text = $"{(int)Math.Round(totalRatio * 100)}%";
+        InspectorSubtitle.Text = $"{doneNodes} / {totalNodes} milestones";
+        const double totalCirc = 30.4; // 64px, 6px stroke
+        InspectorTotalRing.StrokeDashArray = new DoubleCollection { totalRatio * totalCirc, totalCirc };
+
+        var targetGoal = _selectedGoal ?? _goals.FirstOrDefault();
+        QuickAddTargetLabel.Text = targetGoal != null
+            ? $"ADD MILESTONE → {targetGoal.Title}"
+            : "ADD MILESTONE";
+
+        PillarsProgressStack.Children.Clear();
+        var primary = (System.Windows.Media.Brush)FindResource("TextPrimaryBrush");
+        var secondary = (System.Windows.Media.Brush)FindResource("TextSecondaryBrush");
+
+        foreach (var g in _goals)
+        {
+            var goal = g;
+            var pCol = GetPillarColor(goal.SlotIndex);
+            var pBrush = new SolidColorBrush(pCol);
+            bool isSelected = _selectedGoal?.SlotIndex == goal.SlotIndex;
+
+            var card = new Border
+            {
+                Background = new SolidColorBrush(isSelected
+                    ? System.Windows.Media.Color.FromArgb(62, pCol.R, pCol.G, pCol.B)
+                    : System.Windows.Media.Color.FromArgb(26, 255, 255, 255)),
+                BorderBrush = isSelected ? pBrush : new SolidColorBrush(System.Windows.Media.Color.FromArgb(26, 255, 255, 255)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(14),
+                Padding = new Thickness(12, 10, 12, 10),
+                Margin = new Thickness(0, 0, 0, 8),
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+
+            var sp = new StackPanel();
+            var top = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+            var left = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+            left.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = pBrush, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
+            left.Children.Add(new TextBlock { Text = goal.Title, Foreground = primary, FontSize = 12, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+            top.Children.Add(left);
+            top.Children.Add(new TextBlock
+            {
+                Text = goal.TotalNodeCount > 0 ? $"{goal.CompletedNodeCount}/{goal.TotalNodeCount}" : "Empty",
+                Foreground = secondary, FontSize = 11, FontWeight = FontWeights.SemiBold, HorizontalAlignment = System.Windows.HorizontalAlignment.Right
+            });
+
+            var barBg = new Border { Height = 5, CornerRadius = new CornerRadius(2.5), Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(35, 255, 255, 255)) };
+            barBg.Child = new Border
+            {
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
+                Width = Math.Max(goal.TotalNodeCount > 0 ? 8 : 0, 240 * goal.ProgressRatio),
+                CornerRadius = new CornerRadius(2.5),
+                Background = pBrush
+            };
+
+            sp.Children.Add(top);
+            sp.Children.Add(barBg);
+            card.Child = sp;
+
+            card.MouseLeftButtonUp += (_, _) => { _selectedGoal = goal; ResetView(); Reload(); };
+            PillarsProgressStack.Children.Add(card);
         }
     }
 
@@ -81,30 +206,30 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
         MapCanvas.Children.Clear();
         if (_selectedGoal == null)
         {
-            HintText.Text = "Click any 2027 goal circle to open its mind map · Right-click a goal to rename it.";
-            RenderRadialOverview();
+            HintText.Text = "Click any pillar orb to open its interactive mind map · Right-click an orb to rename · Drag to pan";
+            RenderRadialConstellation();
         }
         else
         {
-            HintText.Text = "Click + on any bubble to add a sub-branch · Click × to remove · Drag to pan, scroll to zoom.";
+            HintText.Text = "Click circle to complete · Click text to rename · → sends milestone to Today's Plan · + adds sub-branch";
             RenderMindMap(_selectedGoal);
         }
     }
 
-    private void RenderRadialOverview()
+    private void RenderRadialConstellation()
     {
-        double cx = 600, cy = 340;
-        double radius = 215;
+        double cx = 530, cy = 340;
+        double radius = 232;
 
-        // Concentric orbital guide rings for Apple spatial depth
-        foreach (double r in new[] { 125.0, 215.0, 305.0 })
+        // Concentric orbital rings
+        foreach (double r in new[] { 138.0, 232.0, 326.0 })
         {
             var orbit = new Ellipse
             {
-                Width = r * 2,
-                Height = r * 2,
-                Stroke = new SolidColorBrush(System.Windows.Media.Color.FromArgb(26, 255, 255, 255)),
+                Width = r * 2, Height = r * 2,
+                Stroke = new SolidColorBrush(System.Windows.Media.Color.FromArgb(32, 255, 255, 255)),
                 StrokeThickness = 1,
+                StrokeDashArray = r == 326 ? new DoubleCollection { 3, 6 } : null,
                 IsHitTestVisible = false
             };
             Canvas.SetLeft(orbit, cx - r);
@@ -112,23 +237,11 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
             MapCanvas.Children.Add(orbit);
         }
 
-        // Soft halo behind center node
-        var halo = new Ellipse
-        {
-            Width = 204,
-            Height = 204,
-            Fill = new RadialGradientBrush(
-                System.Windows.Media.Color.FromArgb(85, 131, 148, 255),
-                System.Windows.Media.Color.FromArgb(0, 131, 148, 255)),
-            IsHitTestVisible = false
-        };
-        Canvas.SetLeft(halo, cx - 102);
-        Canvas.SetTop(halo, cy - 102);
-        MapCanvas.Children.Add(halo);
-
-        // Draw dotted connectors first
+        // Curved luminous constellation beams from center to each pillar
         for (int i = 0; i < _goals.Count; i++)
         {
+            var g = _goals[i];
+            var col = GetPillarColor(g.SlotIndex);
             double angle = (-90 + i * (360.0 / Math.Max(1, _goals.Count))) * Math.PI / 180.0;
             double gx = cx + radius * Math.Cos(angle);
             double gy = cy + radius * Math.Sin(angle);
@@ -136,72 +249,153 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
             var line = new Line
             {
                 X1 = cx, Y1 = cy, X2 = gx, Y2 = gy,
-                Stroke = new SolidColorBrush(System.Windows.Media.Color.FromArgb(90, 131, 148, 255)),
-                StrokeThickness = 1.5,
-                StrokeDashArray = new DoubleCollection { 4, 4 }
+                Stroke = new SolidColorBrush(System.Windows.Media.Color.FromArgb(125, col.R, col.G, col.B)),
+                StrokeThickness = 1.8,
+                StrokeDashArray = new DoubleCollection { 5, 4 }
             };
             MapCanvas.Children.Add(line);
         }
 
-        // Center glowing circle
-        var centerNode = new Border
-        {
-            Width = 156,
-            Height = 156,
-            CornerRadius = new CornerRadius(78),
-            Background = (System.Windows.Media.Brush)FindResource("AccentBrush"),
-            Child = new StackPanel
-            {
-                VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                Children =
-                {
-                    new TextBlock { Text = "2027 FOCUS", FontSize = 15, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(11, 15, 26)), HorizontalAlignment = System.Windows.HorizontalAlignment.Center },
-                    new TextBlock { Text = "FIVE IDEAS", FontSize = 10, FontFamily = new System.Windows.Media.FontFamily("Consolas"), Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(25, 32, 54)), HorizontalAlignment = System.Windows.HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) }
-                }
-            }
-        };
-        Canvas.SetLeft(centerNode, cx - 78);
-        Canvas.SetTop(centerNode, cy - 78);
-        MapCanvas.Children.Add(centerNode);
+        // Center Glowing 2027 Vision Sun with overall progress ring
+        int totalNodes = _goals.Sum(g => g.TotalNodeCount);
+        int doneNodes = _goals.Sum(g => g.CompletedNodeCount);
+        double totalRatio = totalNodes > 0 ? (double)doneNodes / totalNodes : 0;
 
-        // 5 surrounding goal circles
+        var halo = new Ellipse
+        {
+            Width = 240, Height = 240,
+            Fill = new RadialGradientBrush(
+                System.Windows.Media.Color.FromArgb(115, 165, 139, 255),
+                System.Windows.Media.Color.FromArgb(0, 165, 139, 255)),
+            IsHitTestVisible = false
+        };
+        Canvas.SetLeft(halo, cx - 120);
+        Canvas.SetTop(halo, cy - 120);
+        MapCanvas.Children.Add(halo);
+
+        var sunHost = new Grid { Width = 176, Height = 176 };
+        sunHost.Children.Add(new Border
+        {
+            CornerRadius = new CornerRadius(88),
+            Background = new LinearGradientBrush(
+                System.Windows.Media.Color.FromRgb(176, 152, 255),
+                System.Windows.Media.Color.FromRgb(118, 136, 255), 45),
+            BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(140, 255, 255, 255)),
+            BorderThickness = new Thickness(1.5)
+        });
+        const double sunCirc = 84.0;
+        sunHost.Children.Add(new Ellipse
+        {
+            Margin = new Thickness(6),
+            Stroke = new SolidColorBrush(System.Windows.Media.Color.FromArgb(50, 10, 14, 28)),
+            StrokeThickness = 6
+        });
+        sunHost.Children.Add(new Ellipse
+        {
+            Margin = new Thickness(6),
+            Stroke = System.Windows.Media.Brushes.White,
+            StrokeThickness = 6,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            StrokeDashArray = new DoubleCollection { Math.Max(0.05, totalRatio) * sunCirc, sunCirc },
+            RenderTransformOrigin = new System.Windows.Point(0.5, 0.5),
+            RenderTransform = new RotateTransform(-90)
+        });
+        sunHost.Children.Add(new StackPanel
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+            Children =
+            {
+                new TextBlock { Text = $"{(int)Math.Round(totalRatio * 100)}%", FontSize = 30, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(12, 16, 28)), HorizontalAlignment = System.Windows.HorizontalAlignment.Center },
+                new TextBlock { Text = "2027 VISION", FontSize = 12, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(18, 24, 42)), HorizontalAlignment = System.Windows.HorizontalAlignment.Center },
+                new TextBlock { Text = $"{doneNodes} / {totalNodes} done", FontSize = 10.5, FontWeight = FontWeights.Medium, Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(28, 36, 62)), HorizontalAlignment = System.Windows.HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) }
+            }
+        });
+        Canvas.SetLeft(sunHost, cx - 88);
+        Canvas.SetTop(sunHost, cy - 88);
+        MapCanvas.Children.Add(sunHost);
+
+        // 5 Luminous Frosted Goal Orbs with Individual Colored Progress Rings
         for (int i = 0; i < _goals.Count; i++)
         {
             var goal = _goals[i];
+            var pCol = GetPillarColor(goal.SlotIndex);
+            var pBrush = new SolidColorBrush(pCol);
             double angle = (-90 + i * (360.0 / Math.Max(1, _goals.Count))) * Math.PI / 180.0;
             double gx = cx + radius * Math.Cos(angle);
             double gy = cy + radius * Math.Sin(angle);
 
-            int count = goal.TotalNodeCount;
-            var circle = new Border
+            var orbHost = new Grid
             {
-                Width = 132,
-                Height = 132,
-                CornerRadius = new CornerRadius(66),
-                Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(225, 17, 24, 39)),
-                BorderBrush = (System.Windows.Media.Brush)FindResource("AccentBrush"),
-                BorderThickness = new Thickness(1.5),
+                Width = 160,
+                Height = 160,
                 Cursor = System.Windows.Input.Cursors.Hand,
-                ToolTip = "Click to open mind map · Right-click to rename"
+                ToolTip = "Click to open mind map · Right-click to rename pillar"
             };
+
+            // Colored glow aura behind orb
+            var orbGlow = new Ellipse
+            {
+                Width = 188, Height = 188,
+                Fill = new RadialGradientBrush(
+                    System.Windows.Media.Color.FromArgb(72, pCol.R, pCol.G, pCol.B),
+                    System.Windows.Media.Color.FromArgb(0, pCol.R, pCol.G, pCol.B)),
+                IsHitTestVisible = false
+            };
+            Canvas.SetLeft(orbGlow, gx - 94);
+            Canvas.SetTop(orbGlow, gy - 94);
+            MapCanvas.Children.Add(orbGlow);
+
+            // Frosted dark glass sphere
+            orbHost.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(80),
+                Background = new LinearGradientBrush(
+                    System.Windows.Media.Color.FromArgb(232, 22, 34, 58),
+                    System.Windows.Media.Color.FromArgb(242, 13, 20, 38), 90),
+                BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(110, pCol.R, pCol.G, pCol.B)),
+                BorderThickness = new Thickness(1.5)
+            });
+
+            // Colored progress ring around the rim
+            const double orbCirc = 96.0;
+            orbHost.Children.Add(new Ellipse
+            {
+                Margin = new Thickness(4),
+                Stroke = new SolidColorBrush(System.Windows.Media.Color.FromArgb(35, 255, 255, 255)),
+                StrokeThickness = 4.5
+            });
+            if (goal.ProgressRatio > 0)
+            {
+                orbHost.Children.Add(new Ellipse
+                {
+                    Margin = new Thickness(4),
+                    Stroke = pBrush,
+                    StrokeThickness = 4.5,
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round,
+                    StrokeDashArray = new DoubleCollection { goal.ProgressRatio * orbCirc, orbCirc },
+                    RenderTransformOrigin = new System.Windows.Point(0.5, 0.5),
+                    RenderTransform = new RotateTransform(-90)
+                });
+            }
 
             var stack = new StackPanel
             {
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                Margin = new Thickness(10)
+                Margin = new Thickness(14)
             };
             stack.Children.Add(new Border
             {
-                Width = 22, Height = 22, CornerRadius = new CornerRadius(11),
-                Background = (System.Windows.Media.Brush)FindResource("AccentBrush"),
-                Margin = new Thickness(0, 0, 0, 6),
+                Width = 24, Height = 24, CornerRadius = new CornerRadius(12),
+                Background = pBrush, Margin = new Thickness(0, 0, 0, 7),
                 Child = new TextBlock
                 {
                     Text = goal.SlotIndex.ToString(),
-                    FontSize = 11, FontWeight = FontWeights.Bold,
-                    Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(11, 15, 26)),
+                    FontSize = 11.5, FontWeight = FontWeights.Bold,
+                    Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(12, 16, 28)),
                     HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
                 }
@@ -209,31 +403,28 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
             stack.Children.Add(new TextBlock
             {
                 Text = goal.Title,
-                Foreground = (System.Windows.Media.Brush)FindResource("TextPrimaryBrush"),
-                FontSize = 11.5, FontWeight = FontWeights.SemiBold,
+                Foreground = System.Windows.Media.Brushes.White,
+                FontSize = 12.5, FontWeight = FontWeights.Bold,
                 TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap
             });
             stack.Children.Add(new TextBlock
             {
-                Text = count > 0 ? $"{count} branches" : "Open to start",
-                Foreground = (System.Windows.Media.Brush)FindResource(count > 0 ? "GoldBrush" : "TextSecondaryBrush"),
-                FontSize = 9.5, FontFamily = new System.Windows.Media.FontFamily("Consolas"),
+                Text = goal.TotalNodeCount > 0
+                    ? $"{goal.CompletedNodeCount}/{goal.TotalNodeCount} done · {(int)Math.Round(goal.ProgressRatio * 100)}%"
+                    : "Open to map →",
+                Foreground = goal.TotalNodeCount > 0 ? pBrush : (System.Windows.Media.Brush)FindResource("TextSecondaryBrush"),
+                FontSize = 10.5, FontWeight = FontWeights.SemiBold,
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                Margin = new Thickness(0, 4, 0, 0)
+                Margin = new Thickness(0, 5, 0, 0)
             });
 
-            circle.Child = stack;
-            circle.MouseLeftButtonUp += (_, e) =>
+            orbHost.Children.Add(stack);
+
+            orbHost.MouseLeftButtonUp += (_, e) => { e.Handled = true; _selectedGoal = goal; ResetView(); Reload(); };
+            orbHost.MouseRightButtonUp += (_, e) =>
             {
                 e.Handled = true;
-                _selectedGoal = goal;
-                ResetView();
-                Reload();
-            };
-            circle.MouseRightButtonUp += (_, e) =>
-            {
-                e.Handled = true;
-                ShowPrompt($"Rename Goal #{goal.SlotIndex}:", goal.Title, newTitle =>
+                ShowPrompt($"Rename Pillar #{goal.SlotIndex}:", goal.Title, newTitle =>
                 {
                     goal.Title = newTitle.ToUpperInvariant();
                     _db.SaveVisionGoal(goal);
@@ -241,25 +432,19 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
                 });
             };
 
-            Canvas.SetLeft(circle, gx - 66);
-            Canvas.SetTop(circle, gy - 66);
-            MacMotion.AttachHoverScale(circle, 1.07);
-            MapCanvas.Children.Add(circle);
+            Canvas.SetLeft(orbHost, gx - 80);
+            Canvas.SetTop(orbHost, gy - 80);
+            MacMotion.AttachHoverScale(orbHost, 1.07);
+            MapCanvas.Children.Add(orbHost);
 
-            // Orbiting branch dots around goals that have branches (matches the 2027 reel!)
-            int dotsToDraw = Math.Min(count, 10);
-            for (int d = 0; d < dotsToDraw; d++)
+            // Orbiting satellites for branches
+            int satCount = Math.Min(goal.TotalNodeCount, 12);
+            for (int s = 0; s < satCount; s++)
             {
-                double da = (d * (360.0 / Math.Max(1, dotsToDraw))) * Math.PI / 180.0;
-                var dot = new Ellipse
-                {
-                    Width = 6,
-                    Height = 6,
-                    Fill = (System.Windows.Media.Brush)FindResource("GoldBrush"),
-                    IsHitTestVisible = false
-                };
-                Canvas.SetLeft(dot, gx + 75 * Math.Cos(da) - 3);
-                Canvas.SetTop(dot, gy + 75 * Math.Sin(da) - 3);
+                double sa = (s * (360.0 / Math.Max(1, satCount))) * Math.PI / 180.0;
+                var dot = new Ellipse { Width = 6.5, Height = 6.5, Fill = pBrush, IsHitTestVisible = false };
+                Canvas.SetLeft(dot, gx + 89 * Math.Cos(sa) - 3.25);
+                Canvas.SetTop(dot, gy + 89 * Math.Sin(sa) - 3.25);
                 MapCanvas.Children.Add(dot);
             }
         }
@@ -267,9 +452,10 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
 
     private void RenderMindMap(VisionGoal goal)
     {
-        double cx = 600, cy = 340;
+        double cx = 530, cy = 340;
+        var pCol = GetPillarColor(goal.SlotIndex);
+        var pBrush = new SolidColorBrush(pCol);
 
-        // Split top-level branches left and right
         var rightBranches = new List<MindNode>();
         var leftBranches = new List<MindNode>();
         for (int i = 0; i < goal.Branches.Count; i++)
@@ -278,30 +464,49 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
             else leftBranches.Add(goal.Branches[i]);
         }
 
-        DrawBranchSide(goal, rightBranches, cx, cy, direction: +1);
-        DrawBranchSide(goal, leftBranches, cx, cy, direction: -1);
+        DrawBranchSide(goal, rightBranches, cx, cy, +1, pCol);
+        DrawBranchSide(goal, leftBranches, cx, cy, -1, pCol);
 
-        // Center goal node + Add button
+        // Glowing Center Pillar Node + Add Branch button
+        var halo = new Ellipse
+        {
+            Width = 220, Height = 120,
+            Fill = new RadialGradientBrush(
+                System.Windows.Media.Color.FromArgb(95, pCol.R, pCol.G, pCol.B),
+                System.Windows.Media.Color.FromArgb(0, pCol.R, pCol.G, pCol.B)),
+            IsHitTestVisible = false
+        };
+        Canvas.SetLeft(halo, cx - 110);
+        Canvas.SetTop(halo, cy - 60);
+        MapCanvas.Children.Add(halo);
+
         var centerBox = new StackPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
         var pill = new Border
         {
-            Background = (System.Windows.Media.Brush)FindResource("AccentBrush"),
+            Background = pBrush,
             CornerRadius = new CornerRadius(24),
-            Padding = new Thickness(22, 12, 22, 12),
-            Child = new TextBlock
+            Padding = new Thickness(24, 13, 24, 13),
+            Child = new StackPanel
             {
-                Text = goal.Title,
-                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(11, 15, 26)),
-                FontSize = 14, FontWeight = FontWeights.Bold
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                Children =
+                {
+                    new TextBlock { Text = goal.Title, Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(12, 16, 28)), FontSize = 15, FontWeight = FontWeights.Bold, HorizontalAlignment = System.Windows.HorizontalAlignment.Center },
+                    new TextBlock { Text = $"{goal.CompletedNodeCount}/{goal.TotalNodeCount} milestones · {(int)Math.Round(goal.ProgressRatio * 100)}%", Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(22, 28, 46)), FontSize = 10.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = System.Windows.HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) }
+                }
             }
         };
         var addBtn = new System.Windows.Controls.Button
         {
             Content = "+ Add Branch",
             Style = (Style)FindResource("PillButtonStyle"),
-            Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(40, 255, 255, 255)),
-            Foreground = (System.Windows.Media.Brush)FindResource("GoldBrush"),
-            Margin = new Thickness(0, 6, 0, 0),
+            Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(65, 18, 28, 48)),
+            BorderBrush = pBrush,
+            BorderThickness = new Thickness(1),
+            Foreground = System.Windows.Media.Brushes.White,
+            FontSize = 11.5,
+            Padding = new Thickness(12, 5, 12, 5),
+            Margin = new Thickness(0, 8, 0, 0),
             HorizontalAlignment = System.Windows.HorizontalAlignment.Center
         };
         addBtn.Click += (_, _) =>
@@ -317,46 +522,45 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
         centerBox.Children.Add(pill);
         centerBox.Children.Add(addBtn);
 
-        Canvas.SetLeft(centerBox, cx - 90);
-        Canvas.SetTop(centerBox, cy - 30);
+        Canvas.SetLeft(centerBox, cx - 102);
+        Canvas.SetTop(centerBox, cy - 36);
         MapCanvas.Children.Add(centerBox);
     }
 
-    private void DrawBranchSide(VisionGoal goal, List<MindNode> branches, double cx, double cy, int direction)
+    private void DrawBranchSide(VisionGoal goal, List<MindNode> branches, double cx, double cy, int direction, System.Windows.Media.Color pCol)
     {
         if (branches.Count == 0) return;
 
-        double spacing = 86;
+        double spacing = 94;
         double startY = cy - ((branches.Count - 1) * spacing) / 2.0;
-        double branchX = cx + direction * 230;
+        double branchX = cx + direction * 225;
 
         for (int i = 0; i < branches.Count; i++)
         {
             var node = branches[i];
             double ny = startY + i * spacing;
 
-            DrawCurve(cx + direction * 75, cy, branchX - direction * 55, ny);
-            DrawNodePill(goal, goal.Branches, node, branchX, ny);
+            DrawCurve(cx + direction * 85, cy, branchX - direction * 68, ny, pCol, node.IsDone);
+            DrawNodePill(goal, goal.Branches, node, branchX, ny, pCol, allowChildren: true);
 
-            // Children (level 2)
             if (node.Children.Count > 0)
             {
-                double subSpacing = 40;
+                double subSpacing = 44;
                 double subStartY = ny - ((node.Children.Count - 1) * subSpacing) / 2.0;
-                double subX = branchX + direction * 185;
+                double subX = branchX + direction * 195;
 
                 for (int c = 0; c < node.Children.Count; c++)
                 {
                     var child = node.Children[c];
                     double subY = subStartY + c * subSpacing;
-                    DrawCurve(branchX + direction * 55, ny, subX - direction * 45, subY);
-                    DrawNodePill(goal, node.Children, child, subX, subY, allowChildren: false);
+                    DrawCurve(branchX + direction * 68, ny, subX - direction * 58, subY, pCol, child.IsDone);
+                    DrawNodePill(goal, node.Children, child, subX, subY, pCol, allowChildren: false);
                 }
             }
         }
     }
 
-    private void DrawCurve(double x1, double y1, double x2, double y2)
+    private void DrawCurve(double x1, double y1, double x2, double y2, System.Windows.Media.Color pCol, bool done)
     {
         double midX = (x1 + x2) / 2.0;
         var geom = new PathGeometry();
@@ -370,43 +574,110 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
         MapCanvas.Children.Add(new Path
         {
             Data = geom,
-            Stroke = new SolidColorBrush(System.Windows.Media.Color.FromArgb(120, 131, 148, 255)),
-            StrokeThickness = 1.6
+            Stroke = new SolidColorBrush(System.Windows.Media.Color.FromArgb(done ? (byte)220 : (byte)130, pCol.R, pCol.G, pCol.B)),
+            StrokeThickness = done ? 2.4 : 1.7
         });
     }
 
-    private void DrawNodePill(VisionGoal goal, List<MindNode> parentList, MindNode node, double x, double y, bool allowChildren = true)
+    private void DrawNodePill(VisionGoal goal, List<MindNode> parentList, MindNode node, double x, double y, System.Windows.Media.Color pCol, bool allowChildren)
     {
+        var pBrush = new SolidColorBrush(pCol);
         var border = new Border
         {
-            Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(220, 21, 29, 48)),
-            BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(80, 143, 160, 255)),
-            BorderThickness = new Thickness(1),
+            Background = new SolidColorBrush(node.IsDone
+                ? System.Windows.Media.Color.FromArgb(190, 22, 46, 52)
+                : System.Windows.Media.Color.FromArgb(228, 19, 28, 48)),
+            BorderBrush = node.IsDone
+                ? (System.Windows.Media.Brush)FindResource("SuccessBrush")
+                : new SolidColorBrush(System.Windows.Media.Color.FromArgb(115, pCol.R, pCol.G, pCol.B)),
+            BorderThickness = new Thickness(1.2),
             CornerRadius = new CornerRadius(14),
-            Padding = new Thickness(12, 6, 8, 6)
+            Padding = new Thickness(10, 7, 8, 7)
         };
 
         var row = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
-        row.Children.Add(new TextBlock
+
+        // Checkable completion circle!
+        var checkCircle = new Border
+        {
+            Width = 16, Height = 16, CornerRadius = new CornerRadius(8),
+            Background = node.IsDone ? (System.Windows.Media.Brush)FindResource("SuccessBrush") : System.Windows.Media.Brushes.Transparent,
+            BorderBrush = node.IsDone ? (System.Windows.Media.Brush)FindResource("SuccessBrush") : pBrush,
+            BorderThickness = new Thickness(1.5),
+            Margin = new Thickness(0, 0, 8, 0),
+            Cursor = System.Windows.Input.Cursors.Hand,
+            ToolTip = "Click to mark milestone done"
+        };
+        checkCircle.MouseLeftButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            node.IsDone = !node.IsDone;
+            _db.SaveVisionGoal(goal);
+            Reload();
+        };
+        row.Children.Add(checkCircle);
+
+        // Clickable label to rename
+        var labelTb = new TextBlock
         {
             Text = node.Label,
-            Foreground = (System.Windows.Media.Brush)FindResource("TextPrimaryBrush"),
-            FontSize = 12,
-            VerticalAlignment = VerticalAlignment.Center
-        });
+            Foreground = node.IsDone ? (System.Windows.Media.Brush)FindResource("TextSecondaryBrush") : System.Windows.Media.Brushes.White,
+            TextDecorations = node.IsDone ? TextDecorations.Strikethrough : null,
+            FontSize = 12.5,
+            FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center,
+            Cursor = System.Windows.Input.Cursors.Hand,
+            ToolTip = "Click to rename"
+        };
+        labelTb.MouseLeftButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            ShowPrompt("Rename milestone:", node.Label, updated =>
+            {
+                node.Label = updated;
+                _db.SaveVisionGoal(goal);
+                Reload();
+            });
+        };
+        row.Children.Add(labelTb);
+
+        // Send straight to Today's Plan!
+        var sendToday = new System.Windows.Controls.Button
+        {
+            Content = "→",
+            Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(32, 255, 255, 255)),
+            Foreground = (System.Windows.Media.Brush)FindResource("GoldBrush"),
+            BorderThickness = new Thickness(0),
+            Width = 20, Height = 20,
+            Margin = new Thickness(8, 0, 2, 0),
+            Cursor = System.Windows.Input.Cursors.Hand,
+            ToolTip = "Send this milestone to Today's Plan"
+        };
+        sendToday.Click += (_, _) =>
+        {
+            _db.SaveTask(new PlanTask
+            {
+                Date = DateTime.Today.ToString("yyyy-MM-dd"),
+                TimeSlot = "2027",
+                Title = $"{goal.Title}: {node.Label}",
+                IsDone = false
+            });
+            ShowToast($"Added '{node.Label}' to Today's Plan ✓");
+        };
+        row.Children.Add(sendToday);
 
         if (allowChildren)
         {
             var addSub = new System.Windows.Controls.Button
             {
                 Content = "+",
-                Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(40, 131, 148, 255)),
-                Foreground = (System.Windows.Media.Brush)FindResource("GoldBrush"),
+                Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(45, pCol.R, pCol.G, pCol.B)),
+                Foreground = System.Windows.Media.Brushes.White,
                 BorderThickness = new Thickness(0),
                 Width = 20, Height = 20,
-                Margin = new Thickness(8, 0, 2, 0),
+                Margin = new Thickness(2, 0, 2, 0),
                 Cursor = System.Windows.Input.Cursors.Hand,
-                ToolTip = "Add sub-branch"
+                ToolTip = "Add sub-milestone"
             };
             addSub.Click += (_, _) =>
             {
@@ -426,22 +697,35 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
             Background = System.Windows.Media.Brushes.Transparent,
             Foreground = (System.Windows.Media.Brush)FindResource("TextSecondaryBrush"),
             BorderThickness = new Thickness(0),
-            Margin = new Thickness(4, 0, 0, 0),
+            Margin = new Thickness(3, 0, 0, 0),
             Cursor = System.Windows.Input.Cursors.Hand,
-            ToolTip = "Remove node"
+            ToolTip = "Remove"
         };
-        delBtn.Click += (_, _) =>
-        {
-            parentList.Remove(node);
-            _db.SaveVisionGoal(goal);
-            Reload();
-        };
+        delBtn.Click += (_, _) => { parentList.Remove(node); _db.SaveVisionGoal(goal); Reload(); };
         row.Children.Add(delBtn);
 
         border.Child = row;
-        Canvas.SetLeft(border, x - 60);
-        Canvas.SetTop(border, y - 16);
+        Canvas.SetLeft(border, x - 78);
+        Canvas.SetTop(border, y - 18);
         MapCanvas.Children.Add(border);
+    }
+
+    private void QuickMilestoneAdd_Click(object sender, RoutedEventArgs e) => AddQuickMilestone();
+    private void QuickMilestoneInput_KeyDown(object sender, System.Windows.Input.KeyEventArgs e) { if (e.Key == Key.Enter) AddQuickMilestone(); }
+
+    private void AddQuickMilestone()
+    {
+        var text = QuickMilestoneInput.Text.Trim();
+        if (string.IsNullOrWhiteSpace(text)) return;
+
+        var target = _selectedGoal ?? _goals.FirstOrDefault();
+        if (target == null) return;
+
+        target.Branches.Add(new MindNode { Label = text });
+        _db.SaveVisionGoal(target);
+        QuickMilestoneInput.Text = string.Empty;
+        ShowToast($"Added '{text}' to {target.Title} ✓");
+        Reload();
     }
 
     private void ShowPrompt(string title, string initial, Action<string> onConfirm)
@@ -470,12 +754,10 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
             _promptAction?.Invoke(text);
     }
 
-    // Zoom & Pan
     private void MapHost_MouseWheel(object sender, MouseWheelEventArgs e)
     {
         double delta = e.Delta > 0 ? 0.1 : -0.1;
-        double next = Math.Clamp(ZoomTransform.ScaleX + delta, 0.55, 1.8);
-        ZoomTransform.ScaleX = ZoomTransform.ScaleY = next;
+        ZoomTransform.ScaleX = ZoomTransform.ScaleY = Math.Clamp(ZoomTransform.ScaleX + delta, 0.55, 1.8);
     }
 
     private void MapHost_MouseDown(object sender, MouseButtonEventArgs e)

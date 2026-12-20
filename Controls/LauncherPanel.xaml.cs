@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Notch2027.Models;
 using Notch2027.Services;
 
@@ -18,15 +19,40 @@ public partial class LauncherPanel : System.Windows.Controls.UserControl
         Refresh();
     }
 
+    private string PickVectorIconKey(LauncherApp app)
+    {
+        var n = (app.Name + " " + app.Target).ToLowerInvariant();
+        if (n.Contains("explorer")) return "IconShelf";
+        if (n.Contains("terminal") || n.Contains("wt") || n.Contains("cmd") || n.Contains("powershell")) return "IconSliders";
+        if (n.Contains("chrome") || n.Contains("edge") || n.Contains("firefox")) return "IconSearch";
+        if (n.Contains("code") || n.Contains("studio")) return "IconBolt";
+        if (n.Contains("notepad") || n.Contains("note")) return "IconPen";
+        if (n.Contains("calc")) return "IconStats";
+        return "IconApps";
+    }
+
     private void Refresh()
     {
         AppsWrap.Children.Clear();
+        var accent = (System.Windows.Media.Brush)FindResource("AccentBrush");
+        var primary = (System.Windows.Media.Brush)FindResource("TextPrimaryBrush");
+
         foreach (var app in _settings.Current.LauncherApps)
         {
+            var iconPath = new System.Windows.Shapes.Path
+            {
+                Data = (Geometry)FindResource(PickVectorIconKey(app)),
+                Style = (Style)FindResource("MacIconStyle"),
+                Width = 13,
+                Height = 13,
+                Stroke = accent,
+                Margin = new Thickness(0, 0, 7, 0)
+            };
+
             var btn = new System.Windows.Controls.Button
             {
                 Style = (Style)FindResource("PillButtonStyle"),
-                Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(38, 255, 255, 255)),
+                Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(38, 255, 255, 255)),
                 Padding = new Thickness(12, 8, 12, 8),
                 Margin = new Thickness(0, 0, 8, 8),
                 ToolTip = $"Click to launch {app.Name} (Right-click to remove)",
@@ -35,8 +61,8 @@ public partial class LauncherPanel : System.Windows.Controls.UserControl
                     Orientation = System.Windows.Controls.Orientation.Horizontal,
                     Children =
                     {
-                        new TextBlock { Text = app.Icon, FontSize = 13, Margin = new Thickness(0,0,6,0), VerticalAlignment = VerticalAlignment.Center },
-                        new TextBlock { Text = app.Name, FontSize = 12, Foreground = (System.Windows.Media.Brush)FindResource("TextPrimaryBrush"), VerticalAlignment = VerticalAlignment.Center }
+                        iconPath,
+                        new TextBlock { Text = app.Name, FontSize = 12, FontWeight = FontWeights.Medium, Foreground = primary, VerticalAlignment = VerticalAlignment.Center }
                     }
                 }
             };
@@ -71,7 +97,7 @@ public partial class LauncherPanel : System.Windows.Controls.UserControl
             {
                 Name = name,
                 Target = dlg.FileName,
-                Icon = "◆"
+                Icon = ""
             });
             _settings.Save();
             Refresh();

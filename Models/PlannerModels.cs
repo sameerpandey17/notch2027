@@ -52,6 +52,7 @@ public class MindNode
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Label { get; set; } = string.Empty;
+    public bool IsDone { get; set; }
     public List<MindNode> Children { get; set; } = new();
 }
 
@@ -62,9 +63,14 @@ public class VisionGoal
     public List<MindNode> Branches { get; set; } = new();
 
     public int TotalNodeCount => CountNodes(Branches);
+    public int CompletedNodeCount => CountCompleted(Branches);
+    public double ProgressRatio => TotalNodeCount > 0 ? (double)CompletedNodeCount / TotalNodeCount : 0;
 
     private static int CountNodes(List<MindNode> nodes) =>
         nodes.Sum(n => 1 + CountNodes(n.Children));
+
+    private static int CountCompleted(List<MindNode> nodes) =>
+        nodes.Sum(n => (n.IsDone ? 1 : 0) + CountCompleted(n.Children));
 }
 
 public class NoteItem

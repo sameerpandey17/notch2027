@@ -202,6 +202,22 @@ public static class Win32Helper
         return IsZoomed(fg) || IsFullscreenAppActive(ownNotchHwnd);
     }
 
+    /// <summary>
+    /// True when the user is actively working inside another application (Chrome, VS Code, Task Manager, etc.)
+    /// rather than looking at the Desktop or Notch2027 itself.
+    /// </summary>
+    public static bool IsAnotherAppInForeground()
+    {
+        var fg = GetForegroundWindow();
+        if (fg == IntPtr.Zero) return false;
+        if (IsShellClass(fg)) return false;
+
+        GetWindowThreadProcessId(fg, out uint pid);
+        if (pid == (uint)Environment.ProcessId) return false;
+
+        return true;
+    }
+
     private static bool IsShellClass(IntPtr hwnd)
     {
         var className = new StringBuilder(64);

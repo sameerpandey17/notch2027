@@ -1,0 +1,388 @@
+<UserControl x:Class="Notch2027.Planner.DietNutritionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Style="{StaticResource GlassCardStyle}" Padding="18,16" CornerRadius="22">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- ==================== HEADER ==================== -->
+            <Grid Grid.Row="0" Margin="0,0,0,10">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="38" Height="38" CornerRadius="11" Background="#FF6B8B" Margin="0,0,12,0">
+                        <Path Data="{StaticResource IconUtensils}" Style="{StaticResource MacIconStyle}"
+                              Width="18" Height="18" Stroke="#FFFFFF" StrokeThickness="2"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="DIET / NUTRITION" Foreground="#FFFFFF" FontSize="18" FontWeight="Bold"/>
+                        <TextBlock x:Name="DietSubtitleText" Text="Daily macro planner &amp; calorie tracker · 0 / 0 meals logged"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Content="Goals" Style="{StaticResource PillButtonStyle}" Background="#24FFFFFF"
+                            BorderBrush="#2CFFFFFF" BorderThickness="1" Padding="12,6" Margin="0,0,6,0" FontSize="11.5"
+                            Click="ToggleGoalsDrawer_Click" ToolTip="Configure BMR, TDEE &amp; macro targets"/>
+                    <Button Content="Reset Day" Style="{StaticResource PillButtonStyle}" Background="#24FFFFFF"
+                            BorderBrush="#2CFFFFFF" BorderThickness="1" Padding="12,6" Margin="0,0,6,0" FontSize="11.5"
+                            Click="ResetDay_Click" ToolTip="Uncheck all meals &amp; supplements for today"/>
+                    <Button Content="Export" Style="{StaticResource PillButtonStyle}" Background="#24FFFFFF"
+                            BorderBrush="#2CFFFFFF" BorderThickness="1" Padding="10,6" Margin="0,0,6,0" FontSize="11.5"
+                            Click="ExportJson_Click"/>
+                    <Button Content="Import" Style="{StaticResource PillButtonStyle}" Background="#24FFFFFF"
+                            BorderBrush="#2CFFFFFF" BorderThickness="1" Padding="10,6" FontSize="11.5"
+                            Click="ImportJson_Click"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ==================== DAY / FILTER BAR ==================== -->
+            <WrapPanel x:Name="SlotFilterPanel" Grid.Row="1" Margin="0,0,0,10"/>
+
+            <!-- Inline Goals / Body Profile Calculator Drawer -->
+            <Border x:Name="GoalsDrawer" Grid.Row="2" Visibility="Collapsed"
+                    Background="#2A0D1426" BorderBrush="#44FF6B8B" BorderThickness="1"
+                    CornerRadius="14" Padding="12,10" Margin="0,0,0,10">
+                <WrapPanel VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,10,4">
+                        <TextBlock Text="Wt (kg):" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <Border Background="#24FFFFFF" CornerRadius="7" Padding="6,3" Width="54">
+                            <TextBox x:Name="GoalWeightBox" Background="Transparent" BorderThickness="0" Foreground="#FFFFFF" CaretBrush="#FF6B8B" FontSize="12"/>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,10,4">
+                        <TextBlock Text="Target (kg):" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <Border Background="#24FFFFFF" CornerRadius="7" Padding="6,3" Width="54">
+                            <TextBox x:Name="GoalTargetWeightBox" Background="Transparent" BorderThickness="0" Foreground="#FFFFFF" CaretBrush="#FF6B8B" FontSize="12"/>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,10,4">
+                        <TextBlock Text="Kcal:" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <Border Background="#24FFFFFF" CornerRadius="7" Padding="6,3" Width="58">
+                            <TextBox x:Name="GoalKcalBox" Background="Transparent" BorderThickness="0" Foreground="#FFFFFF" CaretBrush="#FF6B8B" FontSize="12"/>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,10,4">
+                        <TextBlock Text="P (g):" Foreground="#FF6B8B" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <Border Background="#24FFFFFF" CornerRadius="7" Padding="6,3" Width="48">
+                            <TextBox x:Name="GoalProteinBox" Background="Transparent" BorderThickness="0" Foreground="#FFFFFF" CaretBrush="#FF6B8B" FontSize="12"/>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,10,4">
+                        <TextBlock Text="C (g):" Foreground="#38BDF8" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <Border Background="#24FFFFFF" CornerRadius="7" Padding="6,3" Width="48">
+                            <TextBox x:Name="GoalCarbsBox" Background="Transparent" BorderThickness="0" Foreground="#FFFFFF" CaretBrush="#38BDF8" FontSize="12"/>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,10,4">
+                        <TextBlock Text="F (g):" Foreground="#FFC66D" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <Border Background="#24FFFFFF" CornerRadius="7" Padding="6,3" Width="44">
+                            <TextBox x:Name="GoalFatBox" Background="Transparent" BorderThickness="0" Foreground="#FFFFFF" CaretBrush="#FFC66D" FontSize="12"/>
+                        </Border>
+                    </StackPanel>
+                    <Button Content="Apply Goals" Style="{StaticResource AccentButtonStyle}" Background="#FF6B8B" Foreground="#FFFFFF"
+                            Padding="12,5" Margin="0,0,6,4" FontSize="11.5" Click="ApplyGoals_Click"/>
+                    <Button Content="Close" Style="{StaticResource PillButtonStyle}" Padding="8,5" Margin="0,0,0,4" FontSize="11.5" Click="ToggleGoalsDrawer_Click"/>
+                </WrapPanel>
+            </Border>
+
+            <!-- ==================== 3-COLUMN BENTO WORKSPACE ==================== -->
+            <Grid Grid.Row="3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="236"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="248"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- LEFT COLUMN: Daily Macro Summary Ring + Bars & Weekly Calorie Consistency -->
+                <Grid Grid.Column="0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="1.38*"/>
+                        <RowDefinition Height="12"/>
+                        <RowDefinition Height="1.0*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Daily Macro Summary -->
+                    <Border Grid.Row="0" Background="#4A141E34" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="16" Padding="14,12">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="Daily Macro Summary" Foreground="#FFFFFF" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,6"/>
+
+                            <!-- Circular Calorie Ring -->
+                            <Grid Grid.Row="1" Width="118" Height="118" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,2,0,8">
+                                <Ellipse Stroke="#26FFFFFF" StrokeThickness="9"/>
+                                <Ellipse x:Name="CalorieRingArc" Stroke="#FF6B8B" StrokeThickness="9"
+                                         StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5">
+                                    <Ellipse.RenderTransform>
+                                        <RotateTransform Angle="-90"/>
+                                    </Ellipse.RenderTransform>
+                                </Ellipse>
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock x:Name="KcalEatenText" Text="1,850" Foreground="#FFFFFF" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                    <TextBlock x:Name="KcalTargetText" Text="/ 2,400 kcal" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10" HorizontalAlignment="Center"/>
+                                    <TextBlock x:Name="KcalRemainingText" Text="550 kcal left" Foreground="#FF6B8B" FontSize="9.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Protein / Carbs / Fats Progress Bars -->
+                            <StackPanel Grid.Row="2">
+                                <!-- Protein -->
+                                <Grid Margin="0,0,0,3">
+                                    <TextBlock Text="Protein" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5"/>
+                                    <TextBlock x:Name="ProteinLabelText" Text="142g / 160g" Foreground="#FFFFFF" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,7">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Height="6" CornerRadius="3" Background="#24FFFFFF" VerticalAlignment="Center">
+                                        <Border x:Name="ProteinBarFill" HorizontalAlignment="Left" Width="100" CornerRadius="3" Background="#FF6B8B"/>
+                                    </Border>
+                                    <TextBlock x:Name="ProteinPctText" Grid.Column="1" Text="89%" Foreground="#FF6B8B" FontSize="9.5" FontWeight="Bold" Margin="6,0,0,0"/>
+                                </Grid>
+
+                                <!-- Carbs -->
+                                <Grid Margin="0,0,0,3">
+                                    <TextBlock Text="Carbs" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5"/>
+                                    <TextBlock x:Name="CarbsLabelText" Text="190g / 260g" Foreground="#FFFFFF" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,7">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Height="6" CornerRadius="3" Background="#24FFFFFF" VerticalAlignment="Center">
+                                        <Border x:Name="CarbsBarFill" HorizontalAlignment="Left" Width="90" CornerRadius="3" Background="#38BDF8"/>
+                                    </Border>
+                                    <TextBlock x:Name="CarbsPctText" Grid.Column="1" Text="73%" Foreground="#38BDF8" FontSize="9.5" FontWeight="Bold" Margin="6,0,0,0"/>
+                                </Grid>
+
+                                <!-- Fats -->
+                                <Grid Margin="0,0,0,3">
+                                    <TextBlock Text="Fats" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5"/>
+                                    <TextBlock x:Name="FatLabelText" Text="58g / 75g" Foreground="#FFFFFF" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Height="6" CornerRadius="3" Background="#24FFFFFF" VerticalAlignment="Center">
+                                        <Border x:Name="FatBarFill" HorizontalAlignment="Left" Width="95" CornerRadius="3" Background="#FFC66D"/>
+                                    </Border>
+                                    <TextBlock x:Name="FatPctText" Grid.Column="1" Text="77%" Foreground="#FFC66D" FontSize="9.5" FontWeight="Bold" Margin="6,0,0,0"/>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Weekly Calorie Consistency + Heatmap -->
+                    <Border Grid.Row="2" Background="#4A141E34" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="16" Padding="14,12">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0" Margin="0,0,0,6">
+                                <TextBlock Text="Weekly Calorie Consistency" Foreground="#FFFFFF" FontSize="12.5" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="WeeklyTargetKcalLabel" Text="2,400 kcal" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           FontSize="9.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- 7-Day Coral Bars -->
+                            <UniformGrid x:Name="CalorieBarsGrid" Grid.Row="1" Columns="7" Margin="0,2,0,8"/>
+
+                            <!-- 2-Week Adherence Heatmap Dots -->
+                            <UniformGrid x:Name="CalorieHeatmapGrid" Grid.Row="2" Columns="7" Rows="2"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- CENTER COLUMN: Meal Slot Logger (Breakfast, Lunch, Pre-Workout, Dinner, Snacks) -->
+                <Border Grid.Column="2" Background="#4A141E34" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="16" Padding="16,12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Scrollable Grouped Meal Slots -->
+                        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="MealsContainer"/>
+                        </ScrollViewer>
+
+                        <!-- Inline Add Food Drawer -->
+                        <Border x:Name="AddFoodDrawer" Grid.Row="1" Visibility="Collapsed"
+                                Background="#280D1426" BorderBrush="#44FF6B8B" BorderThickness="1"
+                                CornerRadius="12" Padding="10,8" Margin="0,8,0,0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="6"/>
+                                        <ColumnDefinition Width="128"/>
+                                        <ColumnDefinition Width="6"/>
+                                        <ColumnDefinition Width="96"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Background="#24FFFFFF" CornerRadius="8" Padding="8,4">
+                                        <TextBox x:Name="NewFoodNameBox" Background="Transparent" BorderThickness="0"
+                                                 Foreground="#FFFFFF" CaretBrush="#FF6B8B" FontSize="12"
+                                                 Text="Grilled Paneer Bowl" ToolTip="Food name"/>
+                                    </Border>
+                                    <ComboBox x:Name="NewFoodSlotBox" Grid.Column="2" FontSize="11" VerticalContentAlignment="Center">
+                                        <ComboBoxItem Content="Breakfast"/>
+                                        <ComboBoxItem Content="Lunch" IsSelected="True"/>
+                                        <ComboBoxItem Content="Pre-Workout"/>
+                                        <ComboBoxItem Content="Dinner / Post-Workout"/>
+                                        <ComboBoxItem Content="Snacks"/>
+                                    </ComboBox>
+                                    <Border Grid.Column="4" Background="#24FFFFFF" CornerRadius="8" Padding="8,4">
+                                        <TextBox x:Name="NewFoodServingBox" Background="Transparent" BorderThickness="0"
+                                                 Foreground="#FFFFFF" CaretBrush="#FF6B8B" FontSize="11.5"
+                                                 Text="1 bowl" ToolTip="Serving label"/>
+                                    </Border>
+                                </Grid>
+                                <WrapPanel Grid.Row="1" VerticalAlignment="Center">
+                                    <TextBlock Text="Kcal:" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <Border Background="#24FFFFFF" CornerRadius="6" Padding="6,3" Width="52" Margin="0,0,8,0">
+                                        <TextBox x:Name="NewFoodKcalBox" Background="Transparent" BorderThickness="0" Foreground="#FFFFFF" FontSize="11.5" Text="320"/>
+                                    </Border>
+                                    <TextBlock Text="P:" Foreground="#FF6B8B" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,3,0"/>
+                                    <Border Background="#24FFFFFF" CornerRadius="6" Padding="6,3" Width="40" Margin="0,0,8,0">
+                                        <TextBox x:Name="NewFoodPBox" Background="Transparent" BorderThickness="0" Foreground="#FFFFFF" FontSize="11.5" Text="28"/>
+                                    </Border>
+                                    <TextBlock Text="C:" Foreground="#38BDF8" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,3,0"/>
+                                    <Border Background="#24FFFFFF" CornerRadius="6" Padding="6,3" Width="40" Margin="0,0,8,0">
+                                        <TextBox x:Name="NewFoodCBox" Background="Transparent" BorderThickness="0" Foreground="#FFFFFF" FontSize="11.5" Text="24"/>
+                                    </Border>
+                                    <TextBlock Text="F:" Foreground="#FFC66D" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,3,0"/>
+                                    <Border Background="#24FFFFFF" CornerRadius="6" Padding="6,3" Width="40" Margin="0,0,10,0">
+                                        <TextBox x:Name="NewFoodFBox" Background="Transparent" BorderThickness="0" Foreground="#FFFFFF" FontSize="11.5" Text="10"/>
+                                    </Border>
+                                    <Button Content="Add Food" Style="{StaticResource AccentButtonStyle}" Background="#FF6B8B" Foreground="#FFFFFF"
+                                            Padding="12,4" FontSize="11.5" Margin="0,0,6,0" Click="ConfirmAddFood_Click"/>
+                                    <Button Content="Cancel" Style="{StaticResource PillButtonStyle}" Padding="8,4" FontSize="11.5" Click="CancelAddFood_Click"/>
+                                </WrapPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Bottom Action Bar -->
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="+ Add Food" Style="{StaticResource PillButtonStyle}" Background="#26FFFFFF"
+                                    BorderBrush="#32FFFFFF" BorderThickness="1" Padding="14,7" FontSize="12" Margin="0,0,8,0"
+                                    Click="OpenAddFood_Click"/>
+                            <Button Content="+ Quick Add (+150 kcal / 25g P)" Style="{StaticResource AccentButtonStyle}"
+                                    Background="#FF6B8B" Foreground="#FFFFFF" Padding="14,7" FontSize="12"
+                                    Click="QuickAddProtein_Click"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- RIGHT COLUMN: Hydration & Supplements + Auto-Calculator & Targets + Notes -->
+                <Grid Grid.Column="4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="12"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="12"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Hydration & Supplements -->
+                    <Border Grid.Row="0" Background="#4A141E34" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="16" Padding="14,12">
+                        <StackPanel>
+                            <TextBlock Text="Hydration &amp; Supplements" Foreground="#FFFFFF" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,8"/>
+
+                            <Grid Margin="0,0,0,6">
+                                <TextBlock Text="Water Intake" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                                <TextBlock x:Name="WaterIntakeLabel" Text="2.5L / 3.5L" Foreground="#38BDF8" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                            </Grid>
+
+                            <!-- 7 Clickable Cyan Mini Water Glasses -->
+                            <UniformGrid x:Name="WaterGlassesGrid" Columns="7" Margin="0,0,0,12"/>
+
+                            <TextBlock Text="Daily Supplements" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,6"/>
+                            <StackPanel x:Name="SupplementsStack"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Auto-Calculator & Targets -->
+                    <Border Grid.Row="2" Background="#4A141E34" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="16" Padding="14,12">
+                        <StackPanel>
+                            <TextBlock Text="Auto-Calculator &amp; Targets" Foreground="#FFFFFF" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="BMR" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10"/>
+                                    <TextBlock x:Name="BmrText" Text="1,780 kcal" Foreground="#FFFFFF" FontSize="13.5" FontWeight="Bold"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="TDEE" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10"/>
+                                    <TextBlock x:Name="TdeeText" Text="2,580 kcal" Foreground="#FFFFFF" FontSize="13.5" FontWeight="Bold"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="Current Deficit / Surplus" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10"/>
+                            <TextBlock x:Name="DeficitText" Text="-180 kcal (Fat Loss)" Foreground="#54DDA0" FontSize="13" FontWeight="Bold" Margin="0,1,0,9"/>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Protein / BW" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10"/>
+                                    <TextBlock x:Name="ProteinPerKgText" Text="2.0g per kg" Foreground="#FFFFFF" FontSize="12.5" FontWeight="SemiBold"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="Target Weight" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10"/>
+                                    <TextBlock x:Name="TargetWeightText" Text="76.0 kg" Foreground="#FFFFFF" FontSize="12.5" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="CurrentWeightSubText" Text="Current: 78.5 kg" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="9.5"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Notes & Reminders -->
+                    <Border Grid.Row="4" Background="#4A141E34" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="16" Padding="14,12">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="Notes &amp; Reminders" Foreground="#FFFFFF" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <Border Grid.Row="1" Background="#280B1222" BorderBrush="#22FFFFFF" BorderThickness="1" CornerRadius="10" Padding="9,7">
+                                <TextBox x:Name="DietNotesBox" Background="Transparent" BorderThickness="0"
+                                         Foreground="#E2E8F0" CaretBrush="#FF6B8B" FontSize="11.5"
+                                         AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                         LostFocus="DietNotesBox_LostFocus"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

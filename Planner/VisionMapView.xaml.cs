@@ -22,10 +22,16 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
         System.Windows.Media.Color.FromRgb(255, 198, 109)  // 5: Warm Gold
     };
 
+    private enum MapSubMode { Constellation, GymWorkspace, DietWorkspace, PillarMindMap }
+
     private readonly PlannerDbService _db;
+    private readonly FitnessDbService _fitness = new();
     private readonly DispatcherTimer _toastTimer;
     private List<VisionGoal> _goals = new();
     private VisionGoal? _selectedGoal;
+    private MapSubMode _subMode = MapSubMode.Constellation;
+    private GymWorkoutView? _gymView;
+    private DietNutritionView? _dietView;
 
     private bool _isPanning;
     private System.Windows.Point _panStart;
@@ -55,7 +61,56 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
         LoadNorthStar();
         RenderBreadcrumbs();
         RenderInspector();
-        RenderCanvas();
+        RenderActiveWorkspace();
+    }
+
+    private void RenderActiveWorkspace()
+    {
+        if (_subMode == MapSubMode.GymWorkspace)
+        {
+            if (_gymView == null)
+            {
+                _gymView = new GymWorkoutView(_fitness, () =>
+                {
+                    _selectedGoal = _goals.FirstOrDefault(g => g.SlotIndex == 1);
+                    _subMode = MapSubMode.PillarMindMap;
+                    ResetView();
+                    Reload();
+                });
+            }
+            MapCanvasHost.Visibility = Visibility.Collapsed;
+            DedicatedModuleHost.Content = _gymView;
+            DedicatedModuleHost.Visibility = Visibility.Visible;
+            _gymView.RefreshAll();
+            MacMotion.AnimateViewAppear(_gymView);
+        }
+        else if (_subMode == MapSubMode.DietWorkspace)
+        {
+            if (_dietView == null)
+            {
+                _dietView = new DietNutritionView(_fitness);
+                _dietView.NotifyRequested += ShowToast;
+            }
+            MapCanvasHost.Visibility = Visibility.Collapsed;
+            DedicatedModuleHost.Content = _dietView;
+            DedicatedModuleHost.Visibility = Visibility.Visible;
+            _dietView.RenderAll();
+            MacMotion.AnimateViewAppear(_dietView);
+        }
+        else
+        {
+            DedicatedModuleHost.Visibility = Visibility.Collapsed;
+            MapCanvasHost.Visibility = Visibility.Visible;
+            RenderCanvas();
+        }
+    }
+
+    private void OpenPillar(VisionGoal goal)
+    {
+        _selectedGoal = goal;
+        _subMode = goal.SlotIndex == 1 ? MapSubMode.GymWorkspace : MapSubMode.PillarMindMap;
+        ResetView();
+        Reload();
     }
 
     private void LoadNorthStar()
@@ -87,6 +142,7 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
     private void RenderBreadcrumbs()
     {
         BreadcrumbPanel.Children.Clear();
+        var coralCol = System.Windows.Media.Color.FromRgb(255, 107, 139);
 
         var homeBtn = new System.Windows.Controls.Button
         {
@@ -95,21 +151,24 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
             FontSize = 12,
             Padding = new Thickness(14, 6, 14, 6),
             Margin = new Thickness(0, 0, 6, 0),
-            Background = _selectedGoal == null
+            Background = _subMode == MapSubMode.Constellation
                 ? (System.Windows.Media.Brush)FindResource("NavActiveBackgroundBrush")
                 : new SolidColorBrush(System.Windows.Media.Color.FromArgb(42, 18, 28, 48)),
-            Foreground = _selectedGoal == null
+            Foreground = _subMode == MapSubMode.Constellation
                 ? System.Windows.Media.Brushes.White
                 : (System.Windows.Media.Brush)FindResource("TextSecondaryBrush")
         };
-        homeBtn.Click += (_, _) => { _selectedGoal = null; ResetView(); Reload(); };
+        homeBtn.Click += (_, _) => { _selectedGoal = null; _subMode = MapSubMode.Constellation; ResetView(); Reload(); };
         BreadcrumbPanel.Children.Add(homeBtn);
 
         foreach (var g in _goals)
         {
             var goal = g;
-            bool active = _selectedGoal?.SlotIndex == goal.SlotIndex;
-            var pCol = GetPillarColor(goal.SlotIndex);
+            bool isGym = goal.SlotIndex == 1;
+            bool active = isGym
+                ? (_subMode == MapSubMode.GymWorkspace || (_subMode == MapSubMode.PillarMindMap && _selectedGoal?.SlotIndex == 1))
+                : (_subMode == MapSubMode.PillarMindMap && _selectedGoal?.SlotIndex == goal.SlotIndex);
+            var pCol = isGym ? coralCol : GetPillarColor(goal.SlotIndex);
 
             var row = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
             row.Children.Add(new Ellipse { Width = 7, Height = 7, Fill = new SolidColorBrush(pCol), Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center });
@@ -122,12 +181,51 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
                 Padding = new Thickness(12, 6, 12, 6),
                 Margin = new Thickness(0, 0, 6, 0),
                 Background = active
-                    ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(85, pCol.R, pCol.G, pCol.B))
+                    ? new SolidColorBrush(isGym ? System.Windows.Media.Color.FromArgb(205, pCol.R, pCol.G, pCol.B) : System.Windows.Media.Color.FromArgb(85, pCol.R, pCol.G, pCol.B))
                     : new SolidColorBrush(System.Windows.Media.Color.FromArgb(38, 18, 28, 48)),
                 Foreground = active ? System.Windows.Media.Brushes.White : (System.Windows.Media.Brush)FindResource("TextSecondaryBrush")
             };
-            btn.Click += (_, _) => { _selectedGoal = goal; ResetView(); Reload(); };
+            btn.Click += (_, _) => OpenPillar(goal);
             BreadcrumbPanel.Children.Add(btn);
+
+            // Place dedicated DIET / NUTRITION pill right beside 1 GYM / WORKOUTS
+            if (isGym)
+            {
+                bool dietActive = _subMode == MapSubMode.DietWorkspace;
+                var dietRow = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+                dietRow.Children.Add(new Path
+                {
+                    Data = (Geometry)FindResource("IconUtensils"),
+                    Stroke = dietActive ? System.Windows.Media.Brushes.White : new SolidColorBrush(coralCol),
+                    StrokeThickness = 1.9,
+                    Width = 11,
+                    Height = 11,
+                    Stretch = Stretch.Uniform,
+                    Margin = new Thickness(0, 0, 6, 0),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+                dietRow.Children.Add(new TextBlock
+                {
+                    Text = "DIET / NUTRITION",
+                    FontSize = 11.5,
+                    FontWeight = dietActive ? FontWeights.SemiBold : FontWeights.Medium,
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+
+                var dietBtn = new System.Windows.Controls.Button
+                {
+                    Style = (Style)FindResource("PillButtonStyle"),
+                    Content = dietRow,
+                    Padding = new Thickness(12, 6, 12, 6),
+                    Margin = new Thickness(0, 0, 6, 0),
+                    Background = dietActive
+                        ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(205, coralCol.R, coralCol.G, coralCol.B))
+                        : new SolidColorBrush(System.Windows.Media.Color.FromArgb(38, 18, 28, 48)),
+                    Foreground = dietActive ? System.Windows.Media.Brushes.White : (System.Windows.Media.Brush)FindResource("TextSecondaryBrush")
+                };
+                dietBtn.Click += (_, _) => { _selectedGoal = goal; _subMode = MapSubMode.DietWorkspace; Reload(); };
+                BreadcrumbPanel.Children.Add(dietBtn);
+            }
         }
     }
 
@@ -196,7 +294,7 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
             sp.Children.Add(barBg);
             card.Child = sp;
 
-            card.MouseLeftButtonUp += (_, _) => { _selectedGoal = goal; ResetView(); Reload(); };
+            card.MouseLeftButtonUp += (_, _) => OpenPillar(goal);
             PillarsProgressStack.Children.Add(card);
         }
     }
@@ -420,7 +518,7 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
 
             orbHost.Children.Add(stack);
 
-            orbHost.MouseLeftButtonUp += (_, e) => { e.Handled = true; _selectedGoal = goal; ResetView(); Reload(); };
+            orbHost.MouseLeftButtonUp += (_, e) => { e.Handled = true; OpenPillar(goal); };
             orbHost.MouseRightButtonUp += (_, e) =>
             {
                 e.Handled = true;

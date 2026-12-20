@@ -19,78 +19,83 @@
                 <ColumnDefinition Width="312"/>
             </Grid.ColumnDefinitions>
 
-            <!-- LEFT: Interactive Zoom/Pan Constellation & Mind-Map Canvas -->
-            <Border Grid.Column="0" Style="{StaticResource GlassCardStyle}" Padding="0" CornerRadius="22" ClipToBounds="True"
-                    MouseWheel="MapHost_MouseWheel"
-                    MouseLeftButtonDown="MapHost_MouseDown"
-                    MouseMove="MapHost_MouseMove"
-                    MouseLeftButtonUp="MapHost_MouseUp">
-                <Grid>
-                    <!-- Subtle starfield/ambient radial background glow -->
-                    <Border IsHitTestVisible="False">
-                        <Border.Background>
-                            <RadialGradientBrush Center="0.5,0.5" RadiusX="0.65" RadiusY="0.65">
-                                <GradientStop Color="#28A58BFF" Offset="0"/>
-                                <GradientStop Color="#0D162540" Offset="0.65"/>
-                                <GradientStop Color="#000B1222" Offset="1"/>
-                            </RadialGradientBrush>
-                        </Border.Background>
-                    </Border>
+            <!-- LEFT: Interactive Constellation / Mind-Map OR Dedicated Gym / Diet Workspace -->
+            <Grid Grid.Column="0">
+                <Border x:Name="MapCanvasHost" Style="{StaticResource GlassCardStyle}" Padding="0" CornerRadius="22" ClipToBounds="True"
+                        MouseWheel="MapHost_MouseWheel"
+                        MouseLeftButtonDown="MapHost_MouseDown"
+                        MouseMove="MapHost_MouseMove"
+                        MouseLeftButtonUp="MapHost_MouseUp">
+                    <Grid>
+                        <!-- Subtle starfield/ambient radial background glow -->
+                        <Border IsHitTestVisible="False">
+                            <Border.Background>
+                                <RadialGradientBrush Center="0.5,0.5" RadiusX="0.65" RadiusY="0.65">
+                                    <GradientStop Color="#28A58BFF" Offset="0"/>
+                                    <GradientStop Color="#0D162540" Offset="0.65"/>
+                                    <GradientStop Color="#000B1222" Offset="1"/>
+                                </RadialGradientBrush>
+                            </Border.Background>
+                        </Border>
 
-                    <!-- Centered Viewbox-hosted Canvas so it always looks balanced at any window size -->
-                    <Canvas x:Name="MapCanvas" Width="1060" Height="680"
-                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                            RenderTransformOrigin="0.5,0.5">
-                        <Canvas.RenderTransform>
-                            <TransformGroup>
-                                <ScaleTransform x:Name="ZoomTransform" ScaleX="1" ScaleY="1"/>
-                                <TranslateTransform x:Name="PanTransform" X="0" Y="0"/>
-                            </TransformGroup>
-                        </Canvas.RenderTransform>
-                    </Canvas>
+                        <!-- Centered Viewbox-hosted Canvas so it always looks balanced at any window size -->
+                        <Canvas x:Name="MapCanvas" Width="1060" Height="680"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                RenderTransformOrigin="0.5,0.5">
+                            <Canvas.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform x:Name="ZoomTransform" ScaleX="1" ScaleY="1"/>
+                                    <TranslateTransform x:Name="PanTransform" X="0" Y="0"/>
+                                </TransformGroup>
+                            </Canvas.RenderTransform>
+                        </Canvas>
 
-                    <!-- Inline Add / Rename Prompt Overlay -->
-                    <Border x:Name="PromptOverlay" Visibility="Collapsed"
-                            HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,18,0,0"
-                            Background="#F2121B30" BorderBrush="{DynamicResource AccentBrush}"
-                            BorderThickness="1.2" CornerRadius="14" Padding="14,10">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock x:Name="PromptTitle" Text="New branch:" Foreground="{DynamicResource GoldBrush}"
-                                       FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                            <Border Background="#24FFFFFF" CornerRadius="8" Padding="10,5" Width="220">
-                                <TextBox x:Name="PromptInput" Background="Transparent" BorderThickness="0"
-                                         Foreground="#FFFFFF" CaretBrush="{DynamicResource AccentBrush}"
-                                         FontSize="13" KeyDown="PromptInput_KeyDown"/>
-                            </Border>
-                            <Button Content="Save" Style="{StaticResource AccentButtonStyle}" Margin="10,0,4,0"
-                                    Padding="14,5" Click="PromptConfirm_Click"/>
-                            <Button Content="Cancel" Style="{StaticResource PillButtonStyle}" Padding="10,5"
-                                    Click="PromptCancel_Click"/>
+                        <!-- Inline Add / Rename Prompt Overlay -->
+                        <Border x:Name="PromptOverlay" Visibility="Collapsed"
+                                HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,18,0,0"
+                                Background="#F2121B30" BorderBrush="{DynamicResource AccentBrush}"
+                                BorderThickness="1.2" CornerRadius="14" Padding="14,10">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="PromptTitle" Text="New branch:" Foreground="{DynamicResource GoldBrush}"
+                                           FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <Border Background="#24FFFFFF" CornerRadius="8" Padding="10,5" Width="220">
+                                    <TextBox x:Name="PromptInput" Background="Transparent" BorderThickness="0"
+                                             Foreground="#FFFFFF" CaretBrush="{DynamicResource AccentBrush}"
+                                             FontSize="13" KeyDown="PromptInput_KeyDown"/>
+                                </Border>
+                                <Button Content="Save" Style="{StaticResource AccentButtonStyle}" Margin="10,0,4,0"
+                                        Padding="14,5" Click="PromptConfirm_Click"/>
+                                <Button Content="Cancel" Style="{StaticResource PillButtonStyle}" Padding="10,5"
+                                        Click="PromptCancel_Click"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Bottom-Left Subtle Hint -->
+                        <TextBlock x:Name="HintText" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="18,0,0,16"
+                                   Text="Click a pillar to open its mind map · Right-click to rename · Drag to pan"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Opacity="0.85"/>
+
+                        <!-- Bottom-Right Zoom Controls -->
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16">
+                            <Button Content="−" Style="{StaticResource CircleIconButtonStyle}" Margin="0,0,6,0" Click="ZoomOut_Click"/>
+                            <Button Content="Fit" Style="{StaticResource PillButtonStyle}" Background="#30FFFFFF" Margin="0,0,6,0" Padding="12,5" Click="ZoomReset_Click"/>
+                            <Button Content="+" Style="{StaticResource CircleIconButtonStyle}" Click="ZoomIn_Click"/>
                         </StackPanel>
-                    </Border>
+                    </Grid>
+                </Border>
 
-                    <!-- Action Feedback Toast (e.g. "Added to Today's Plan ✓") -->
-                    <Border x:Name="ToastBanner" Visibility="Collapsed"
-                            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,18"
-                            Background="#EA132036" BorderBrush="{DynamicResource SuccessBrush}"
-                            BorderThickness="1" CornerRadius="12" Padding="14,7">
-                        <TextBlock x:Name="ToastText" Text="Added to Today's Plan ✓"
-                                   Foreground="{DynamicResource SuccessBrush}" FontSize="12" FontWeight="SemiBold"/>
-                    </Border>
+                <!-- Dedicated Gym / Diet Workspace Host -->
+                <ContentControl x:Name="DedicatedModuleHost" Visibility="Collapsed"/>
 
-                    <!-- Bottom-Left Subtle Hint -->
-                    <TextBlock x:Name="HintText" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="18,0,0,16"
-                               Text="Click a pillar to open its mind map · Right-click to rename · Drag to pan"
-                               Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Opacity="0.85"/>
-
-                    <!-- Bottom-Right Zoom Controls -->
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16">
-                        <Button Content="−" Style="{StaticResource CircleIconButtonStyle}" Margin="0,0,6,0" Click="ZoomOut_Click"/>
-                        <Button Content="Fit" Style="{StaticResource PillButtonStyle}" Background="#30FFFFFF" Margin="0,0,6,0" Padding="12,5" Click="ZoomReset_Click"/>
-                        <Button Content="+" Style="{StaticResource CircleIconButtonStyle}" Click="ZoomIn_Click"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
+                <!-- Action Feedback Toast (shared across Constellation, Mind Map, Gym & Diet) -->
+                <Border x:Name="ToastBanner" Visibility="Collapsed"
+                        HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,18"
+                        Background="#EA132036" BorderBrush="{DynamicResource SuccessBrush}"
+                        BorderThickness="1" CornerRadius="12" Padding="14,7" Panel.ZIndex="20">
+                    <TextBlock x:Name="ToastText" Text="Added to Today's Plan ✓"
+                               Foreground="{DynamicResource SuccessBrush}" FontSize="12" FontWeight="SemiBold"/>
+                </Border>
+            </Grid>
 
             <!-- RIGHT: Live 2027 Vision Inspector & Pillar Progress Panel -->
             <Border Grid.Column="2" Style="{StaticResource GlassCardStyle}" Padding="18,16" CornerRadius="22">

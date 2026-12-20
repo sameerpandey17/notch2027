@@ -40,5 +40,7 @@
     <StreamGeometry x:Key="IconCheck">M20,6L9,17l-5-5</StreamGeometry>
     <StreamGeometry x:Key="IconPlus">M12,5v14 M5,12h14</StreamGeometry>
     <StreamGeometry x:Key="IconPinDrop">M21,10c0,7-9,13-9,13s-9-6-9-13a9,9 0 0,1 18,0z M12,7a3,3 0 1,0 0,6 3,3 0 0,0 0-6z</StreamGeometry>
+    <StreamGeometry x:Key="IconDumbbell">M6,5v14 M3,8v8 M18,5v14 M21,8v8 M6,12h12</StreamGeometry>
+    <StreamGeometry x:Key="IconUtensils">M5,3v7a3,3 0 0,0 6,0V3 M8,3v18 M17,3v18 M17,3a4,4 0 0,1 4,4v5h-4</StreamGeometry>
 
 </ResourceDictionary>

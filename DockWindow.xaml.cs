@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Forms;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -24,8 +23,13 @@ public partial class DockWindow : Window
         InitializeComponent();
         _settings = settings;
 
-        _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1200) };
-        _refreshTimer.Tick += (_, _) => RefreshDock();
+        _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2000) };
+        _refreshTimer.Tick += (_, _) =>
+        {
+            if (IsVisible) RefreshDock();
+            else if (_settings.Current.ShowBottomDock && _settings.Current.HideWindowsTaskbar)
+                Win32Helper.SetWindowsTaskbarVisible(false);
+        };
 
         // Fast 80ms bottom-edge & active-app watcher for responsive macOS Dock auto-hide
         _autoHideTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
@@ -103,6 +107,7 @@ public partial class DockWindow : Window
             if (!IsVisible || _autoHidden)
             {
                 _autoHidden = false;
+                RefreshDock();
                 Show();
                 PositionBottomCenter();
                 Win32Helper.EnsureTopmost(this);
@@ -118,6 +123,7 @@ public partial class DockWindow : Window
                 if (!IsVisible || _autoHidden)
                 {
                     _autoHidden = false;
+                    RefreshDock();
                     Show();
                     PositionBottomCenter();
                     Win32Helper.EnsureTopmost(this);
@@ -141,8 +147,7 @@ public partial class DockWindow : Window
         }
 
         DockClockText.Text = DateTime.Now.ToString("HH:mm");
-        var pwr = SystemInformation.PowerStatus;
-        int pct = Math.Min(100, (int)Math.Round(pwr.BatteryLifePercent * 100));
+        var (pct, _) = Win32Helper.GetBatteryStatus();
         DockBatteryText.Text = $"{pct}%";
 
         var apps = OpenAppsService.GetOpenWindows();

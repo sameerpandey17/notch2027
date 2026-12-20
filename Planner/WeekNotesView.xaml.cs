@@ -32,7 +32,16 @@ public partial class WeekNotesView : System.Windows.Controls.UserControl
         _weekNoteAutosave = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
         _weekNoteAutosave.Tick += (_, _) => { _weekNoteAutosave.Stop(); PersistWeekNote(); };
 
-        _focus.Tick += UpdateWeekFocus;
+        Loaded += (_, _) =>
+        {
+            _focus.Tick -= UpdateWeekFocus;
+            _focus.Tick += UpdateWeekFocus;
+        };
+        Unloaded += (_, _) =>
+        {
+            _weekNoteAutosave.Stop();
+            _focus.Tick -= UpdateWeekFocus;
+        };
     }
 
     public void ShowWeek()

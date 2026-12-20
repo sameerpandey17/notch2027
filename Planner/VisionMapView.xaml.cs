@@ -68,6 +68,7 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
     {
         if (_subMode == MapSubMode.GymWorkspace)
         {
+            _dietView = null;
             if (_gymView == null)
             {
                 _gymView = new GymWorkoutView(_fitness, () =>
@@ -86,6 +87,7 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
         }
         else if (_subMode == MapSubMode.DietWorkspace)
         {
+            _gymView = null;
             if (_dietView == null)
             {
                 _dietView = new DietNutritionView(_fitness);
@@ -99,6 +101,9 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
         }
         else
         {
+            _gymView = null;
+            _dietView = null;
+            DedicatedModuleHost.Content = null;
             DedicatedModuleHost.Visibility = Visibility.Collapsed;
             MapCanvasHost.Visibility = Visibility.Visible;
             RenderCanvas();

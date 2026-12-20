@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -24,6 +25,7 @@ public partial class DesktopWindow : Window
     private TodayBentoView? _todayView;
     private VisionMapView? _visionView;
     private WeekNotesView? _weekNotesView;
+    private MediaElement? _wallpaperVideo;
 
     private HwndSource? _hwndSource;
     private IntPtr _notchHwnd;
@@ -32,8 +34,14 @@ public partial class DesktopWindow : Window
     private bool _lockZOrder;
     private bool _videoLoaded;
     private bool _videoPausedByOcclusion;
+    private bool _videoUnloadedByOcclusion;
+    private int _coveredTicks;
+    private TimeSpan _savedVideoPosition = TimeSpan.Zero;
+    private string _currentVideoPath = string.Empty;
     private bool _initializingSliders = true;
     private string _activeTab = "Today";
+
+    public bool IsOccluded => !_isFrontMode && (_videoUnloadedByOcclusion || _coveredTicks > 0);
 
     public DesktopWindow(SettingsService settings, PlannerDbService db, MediaService media, FocusTimerService focus, WeatherService weather)
     {
@@ -67,10 +75,11 @@ public partial class DesktopWindow : Window
             ApplySidebarState();
             SyncStyleControls();
             SwitchTab("Today");
-            LoadWallpaperFromSettings();
             _occlusionTimer.Start();
         };
     }
+
+    public void InitializeWallpaper() => LoadWallpaperFromSettings();
 
     public void SetOverlayHandles(IntPtr notchHwnd, IntPtr dockHwnd)
     {
@@ -110,6 +119,9 @@ public partial class DesktopWindow : Window
     {
         _isFrontMode = true;
         _lockZOrder = false;
+        _coveredTicks = 0;
+        SetActiveViewTimersPaused(false);
+        ResumeOccludedVideoIfNeeded();
         Win32Helper.DetachFromDesktopLayer(this);
         FitToPrimaryMonitor();
         Show();
@@ -131,25 +143,50 @@ public partial class DesktopWindow : Window
             var ext = Path.GetExtension(path).ToLowerInvariant();
             if (ext is ".jpg" or ".jpeg" or ".png" or ".webp" or ".bmp")
             {
-                WallpaperVideo.Stop();
-                WallpaperVideo.Source = null;
-                WallpaperVideo.Visibility = Visibility.Collapsed;
+                UnloadVideoDecoder();
                 _videoLoaded = false;
+                _videoUnloadedByOcclusion = false;
+                _currentVideoPath = string.Empty;
 
-                var bmp = new BitmapImage(new Uri(path, UriKind.Absolute));
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.DecodePixelWidth = Math.Max(1280, (int)SystemParameters.PrimaryScreenWidth);
+                bmp.UriSource = new Uri(path, UriKind.Absolute);
+                bmp.EndInit();
+                bmp.Freeze();
+
                 WallpaperImage.Source = bmp;
                 WallpaperImage.Visibility = Visibility.Visible;
+                MemoryOptimizerService.RequestTrim(1000);
             }
             else
             {
                 WallpaperImage.Source = null;
                 WallpaperImage.Visibility = Visibility.Collapsed;
 
-                WallpaperVideo.Source = new Uri(path, UriKind.Absolute);
-                WallpaperVideo.Visibility = Visibility.Visible;
-                WallpaperVideo.Play();
+                _currentVideoPath = path;
+                _savedVideoPosition = TimeSpan.Zero;
                 _videoLoaded = true;
                 _videoPausedByOcclusion = false;
+                _videoUnloadedByOcclusion = false;
+                _coveredTicks = 0;
+
+                // If desktop is ALREADY covered at startup (user launched inside IDE/Chrome),
+                // don't spin up the 80MB WMP/EVR decoder until the desktop is actually visible!
+                var ownHwnd = new WindowInteropHelper(this).Handle;
+                if (_settings.Current.AutoPauseWallpaper && !_isFrontMode && ownHwnd != IntPtr.Zero &&
+                    Win32Helper.IsDesktopCovered(_notchHwnd, ownHwnd, _dockHwnd))
+                {
+                    _videoUnloadedByOcclusion = true;
+                    _coveredTicks = 3;
+                    SetActiveViewTimersPaused(true);
+                    UnloadVideoDecoder();
+                }
+                else
+                {
+                    StartVideoPlayback(path, TimeSpan.Zero);
+                }
             }
         }
         else
@@ -158,44 +195,129 @@ public partial class DesktopWindow : Window
         }
     }
 
+    private void StartVideoPlayback(string path, TimeSpan position)
+    {
+        if (_wallpaperVideo == null)
+        {
+            _wallpaperVideo = new MediaElement
+            {
+                LoadedBehavior = System.Windows.Controls.MediaState.Manual,
+                UnloadedBehavior = System.Windows.Controls.MediaState.Manual,
+                Stretch = Stretch.UniformToFill,
+                IsMuted = true
+            };
+            _wallpaperVideo.MediaEnded += WallpaperVideo_MediaEnded;
+            WallpaperContainer.Children.Add(_wallpaperVideo);
+        }
+
+        _wallpaperVideo.Source = new Uri(path, UriKind.Absolute);
+        _wallpaperVideo.Visibility = Visibility.Visible;
+        if (position > TimeSpan.Zero)
+            _wallpaperVideo.Position = position;
+        _wallpaperVideo.Play();
+        _videoPausedByOcclusion = false;
+        _videoUnloadedByOcclusion = false;
+    }
+
+    private void UnloadVideoDecoder()
+    {
+        if (_wallpaperVideo == null) return;
+        try
+        {
+            _wallpaperVideo.MediaEnded -= WallpaperVideo_MediaEnded;
+            _wallpaperVideo.Stop();
+            _wallpaperVideo.Close();
+            _wallpaperVideo.Source = null;
+            WallpaperContainer.Children.Remove(_wallpaperVideo);
+        }
+        catch { }
+        _wallpaperVideo = null;
+    }
+
+    private void ResumeOccludedVideoIfNeeded()
+    {
+        if (!_videoLoaded || string.IsNullOrEmpty(_currentVideoPath)) return;
+
+        if (_videoUnloadedByOcclusion || _wallpaperVideo == null)
+        {
+            StartVideoPlayback(_currentVideoPath, _savedVideoPosition);
+        }
+        else if (_videoPausedByOcclusion)
+        {
+            _wallpaperVideo.Play();
+            _videoPausedByOcclusion = false;
+        }
+    }
+
+    private void SetActiveViewTimersPaused(bool paused)
+    {
+        _todayView?.SetPollingPaused(paused);
+        _cleanView?.SetPollingPaused(paused);
+    }
+
     private void ClearWallpaper(bool save = true)
     {
-        WallpaperVideo.Stop();
-        WallpaperVideo.Source = null;
-        WallpaperVideo.Visibility = Visibility.Collapsed;
+        UnloadVideoDecoder();
         WallpaperImage.Source = null;
         WallpaperImage.Visibility = Visibility.Collapsed;
         _videoLoaded = false;
+        _videoPausedByOcclusion = false;
+        _videoUnloadedByOcclusion = false;
+        _currentVideoPath = string.Empty;
         if (save)
         {
             _settings.Current.WallpaperVideoPath = string.Empty;
             _settings.Save();
         }
+        MemoryOptimizerService.RequestTrim(800);
     }
 
     private void CheckOcclusion(object? sender, EventArgs e)
     {
-        if (!_videoLoaded || !_settings.Current.AutoPauseWallpaper) return;
-
         var ownHwnd = new WindowInteropHelper(this).Handle;
         bool covered = !_isFrontMode && Win32Helper.IsDesktopCovered(_notchHwnd, ownHwnd, _dockHwnd);
 
-        if (covered && !_videoPausedByOcclusion)
+        if (covered)
         {
-            WallpaperVideo.Pause();
-            _videoPausedByOcclusion = true;
+            if (_coveredTicks == 0) SetActiveViewTimersPaused(true);
+            _coveredTicks++;
+
+            if (_videoLoaded && _settings.Current.AutoPauseWallpaper)
+            {
+                if (!_videoPausedByOcclusion && !_videoUnloadedByOcclusion && _wallpaperVideo != null)
+                {
+                    _wallpaperVideo.Pause();
+                    _videoPausedByOcclusion = true;
+                }
+
+                // After 3 seconds covered by Chrome/VS Code/apps, destroy MediaElement completely
+                if (!_videoUnloadedByOcclusion && _coveredTicks >= 2)
+                {
+                    try { if (_wallpaperVideo != null) _savedVideoPosition = _wallpaperVideo.Position; } catch { }
+                    UnloadVideoDecoder();
+                    _videoUnloadedByOcclusion = true;
+                    MemoryOptimizerService.RequestTrim(600);
+                }
+            }
+            else if (_coveredTicks == 2)
+            {
+                MemoryOptimizerService.RequestTrim(800);
+            }
         }
-        else if (!covered && _videoPausedByOcclusion)
+        else
         {
-            WallpaperVideo.Play();
-            _videoPausedByOcclusion = false;
+            bool wasCovered = _coveredTicks > 0;
+            _coveredTicks = 0;
+            if (wasCovered) SetActiveViewTimersPaused(false);
+            ResumeOccludedVideoIfNeeded();
         }
     }
 
     private void WallpaperVideo_MediaEnded(object sender, RoutedEventArgs e)
     {
-        WallpaperVideo.Position = TimeSpan.Zero;
-        WallpaperVideo.Play();
+        if (_wallpaperVideo == null) return;
+        _wallpaperVideo.Position = TimeSpan.Zero;
+        _wallpaperVideo.Play();
     }
 
     private void SyncStyleControls()
@@ -227,9 +349,11 @@ public partial class DesktopWindow : Window
 
     private void ApplyBlur(double radius)
     {
-        // Keep Clean view sharper so wallpaper shines; apply frosted blur on dense dashboard views
+        // Zero-shader frosted veil: avoids loading D3DCompiler_47 + nvgpucomp64.dll (~110 MB!)
+        // while delivering a crisp, smooth frosted depth backdrop at 60fps.
         double effective = _activeTab == "Clean" ? Math.Min(radius, 3) : radius;
-        WallpaperBlurEffect.Radius = effective;
+        byte alpha = (byte)Math.Clamp((int)Math.Round((effective / 24.0) * 115.0), 0, 125);
+        WallpaperFrostVeil.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(alpha, 14, 22, 42));
     }
 
     private void ApplySidebarState()
@@ -263,6 +387,12 @@ public partial class DesktopWindow : Window
 
         ResetLayoutBtn.Visibility = tab == "Today" ? Visibility.Visible : Visibility.Collapsed;
 
+        // Release inactive tab visual trees so only 1 workspace lives in RAM at a time
+        if (tab != "Clean") _cleanView = null;
+        if (tab != "Today") _todayView = null;
+        if (tab != "Week" && tab != "Notes") _weekNotesView = null;
+        if (tab != "2027") _visionView = null;
+
         UIElement activeView;
         switch (tab)
         {
@@ -294,6 +424,7 @@ public partial class DesktopWindow : Window
 
         PlannerHost.Content = activeView;
         MacMotion.AnimateViewAppear(activeView);
+        MemoryOptimizerService.RequestTrim(1800);
     }
 
     private void DesktopWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)

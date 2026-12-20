@@ -31,6 +31,7 @@ public partial class NotchWindow : Window
     private readonly Action _desktopVisibilityChanged;
 
     private readonly DispatcherTimer _collapseTimer;
+    private readonly DispatcherTimer _panelReleaseTimer;
     private readonly DispatcherTimer _pillClockTimer;
     private readonly DispatcherTimer _fullscreenTimer;
     private readonly DispatcherTimer _topEdgeHoverTimer;
@@ -40,6 +41,7 @@ public partial class NotchWindow : Window
 
     private HwndSource? _hwndSource;
     private bool _isExpanded;
+    public bool IsExpanded => _isExpanded;
     private bool _isPinned;
     private bool _hiddenByFullscreen;
     private string _activeTab = "Media";
@@ -82,6 +84,19 @@ public partial class NotchWindow : Window
         {
             _collapseTimer.Stop();
             if (!_isPinned && !NotchShell.IsMouseOver) Collapse();
+        };
+
+        // Release Dynamic Island panel visual trees 3s after collapse to keep idle RAM tiny
+        _panelReleaseTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(3) };
+        _panelReleaseTimer.Tick += (_, _) =>
+        {
+            _panelReleaseTimer.Stop();
+            if (!_isExpanded)
+            {
+                PanelHost.Content = null;
+                _panelCache.Clear();
+                MemoryOptimizerService.RequestTrim(500);
+            }
         };
 
         _pillClockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -196,22 +211,35 @@ public partial class NotchWindow : Window
 
     private void UpdatePillSummary()
     {
-        PillClockText.Text = DateTime.Now.ToString("HH:mm");
+        // Skip all UI mutations when tucked or expanded (zero dirty D3D frames when idle!)
+        if (_isExpanded || CollapsedView.Visibility != Visibility.Visible) return;
 
+        var nowText = DateTime.Now.ToString("HH:mm");
+        if (PillClockText.Text != nowText)
+            PillClockText.Text = nowText;
+
+        string status;
+        string brushKey;
         if (_focus.IsRunning)
         {
-            PillStatusText.Text = $"{_focus.ModeLabel} · {_focus.FormattedRemaining}";
-            PillDot.Fill = (System.Windows.Media.Brush)FindResource("GoldBrush");
+            status = $"{_focus.ModeLabel} · {_focus.FormattedRemaining}";
+            brushKey = "GoldBrush";
         }
         else if (_media.CurrentState.HasSession && _media.CurrentState.IsPlaying)
         {
-            PillStatusText.Text = _media.CurrentState.Title;
-            PillDot.Fill = (System.Windows.Media.Brush)FindResource("SuccessBrush");
+            status = _media.CurrentState.Title;
+            brushKey = "SuccessBrush";
         }
         else
         {
-            PillStatusText.Text = "Notch";
-            PillDot.Fill = (System.Windows.Media.Brush)FindResource("AccentBrush");
+            status = "Notch";
+            brushKey = "AccentBrush";
+        }
+
+        if (PillStatusText.Text != status)
+        {
+            PillStatusText.Text = status;
+            PillDot.Fill = (System.Windows.Media.Brush)FindResource(brushKey);
         }
     }
 
@@ -368,6 +396,7 @@ public partial class NotchWindow : Window
         if (_isExpanded) return;
         _isExpanded = true;
         _collapseTimer.Stop();
+        _panelReleaseTimer.Stop();
 
         Win32Helper.EnsureTopmost(this);
         LoadPanel(_activeTab);
@@ -393,6 +422,8 @@ public partial class NotchWindow : Window
 
         ExpandedView.Visibility = Visibility.Collapsed;
         ApplyCollapsedVisualState(animate: true);
+        _panelReleaseTimer.Stop();
+        _panelReleaseTimer.Start();
     }
 
     private void ApplyCollapsedVisualState(bool animate)

@@ -1,7 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Forms;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -53,11 +52,13 @@ public partial class CleanDesktopView : System.Windows.Controls.UserControl
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _timer.Tick += (_, _) => UpdateLiveMetrics();
 
-        _media.StateChanged += UpdateMedia;
-        _focus.Tick += UpdateFocusDial;
-
         Loaded += async (_, _) =>
         {
+            _media.StateChanged -= UpdateMedia;
+            _media.StateChanged += UpdateMedia;
+            _focus.Tick -= UpdateFocusDial;
+            _focus.Tick += UpdateFocusDial;
+
             ApplyWidgetVisibility();
             BuildCalendar();
             LoadQuickNotes();
@@ -75,7 +76,18 @@ public partial class CleanDesktopView : System.Windows.Controls.UserControl
                 HydrationWidget, QuickNoteWidget, RemindersWidget, NowPlayingWidget, SystemRingsWidget
             });
         };
-        Unloaded += (_, _) => _timer.Stop();
+        Unloaded += (_, _) =>
+        {
+            _timer.Stop();
+            _media.StateChanged -= UpdateMedia;
+            _focus.Tick -= UpdateFocusDial;
+        };
+    }
+
+    public void SetPollingPaused(bool paused)
+    {
+        if (paused) _timer.Stop();
+        else if (IsLoaded) { UpdateLiveMetrics(); _timer.Start(); }
     }
 
     private void ApplyWidgetVisibility()
@@ -406,10 +418,9 @@ public partial class CleanDesktopView : System.Windows.Controls.UserControl
             RamRing.StrokeDashArray = new DoubleCollection { (mem.dwMemoryLoad / 100.0) * ringCirc, ringCirc };
         }
 
-        var pwr = SystemInformation.PowerStatus;
-        int bp = Math.Min(100, (int)Math.Round(pwr.BatteryLifePercent * 100));
+        var (bp, plugged) = Win32Helper.GetBatteryStatus();
         BattLabel.Text = $"{bp}%";
-        BattSub.Text = pwr.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online ? "Plugged In" : "On Battery";
+        BattSub.Text = plugged ? "Plugged In" : "On Battery";
         BattRing.StrokeDashArray = new DoubleCollection { (bp / 100.0) * ringCirc, ringCirc };
 
         var start = new DateTime(now.Year, 1, 1);

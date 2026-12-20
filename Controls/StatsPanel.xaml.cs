@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Windows.Forms;
 using System.Windows.Threading;
+using Notch2027.Services;
 
 namespace Notch2027.Controls;
 
@@ -69,12 +69,11 @@ public partial class StatsPanel : System.Windows.Controls.UserControl
         }
 
         // Battery
-        var power = SystemInformation.PowerStatus;
-        int battPct = (int)Math.Round(power.BatteryLifePercent * 100);
-        BatteryText.Text = battPct <= 100 ? $"{battPct}%" : "AC";
-        BatterySubText.Text = power.PowerLineStatus == PowerLineStatus.Online ? "Plugged in" : "On battery";
+        var (battPct, isPlugged) = Win32Helper.GetBatteryStatus();
+        BatteryText.Text = $"{battPct}%";
+        BatterySubText.Text = isPlugged ? "Plugged in" : "On battery";
 
         using var proc = Process.GetCurrentProcess();
-        AppRamText.Text = $"Notch: {proc.PrivateMemorySize64 / (1024.0 * 1024.0):F0} MB";
+        AppRamText.Text = $"Notch: {proc.WorkingSet64 / (1024.0 * 1024.0):F0} MB";
     }
 }

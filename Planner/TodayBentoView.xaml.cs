@@ -66,16 +66,30 @@ public partial class TodayBentoView : System.Windows.Controls.UserControl
             PersistTodayNote();
         };
 
-        _media.StateChanged += UpdateMedia;
-        _focus.Tick += UpdateFocus;
-
         Loaded += async (_, _) =>
         {
+            _media.StateChanged -= UpdateMedia;
+            _media.StateChanged += UpdateMedia;
+            _focus.Tick -= UpdateFocus;
+            _focus.Tick += UpdateFocus;
+
             RefreshAll();
             await UpdateWeatherAsync();
             _sysTimer.Start();
         };
-        Unloaded += (_, _) => _sysTimer.Stop();
+        Unloaded += (_, _) =>
+        {
+            _sysTimer.Stop();
+            _noteAutosaveTimer.Stop();
+            _media.StateChanged -= UpdateMedia;
+            _focus.Tick -= UpdateFocus;
+        };
+    }
+
+    public void SetPollingPaused(bool paused)
+    {
+        if (paused) _sysTimer.Stop();
+        else if (IsLoaded) { UpdateSystemGauges(); _sysTimer.Start(); }
     }
 
     public void ResetLayout()

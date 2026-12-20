@@ -6,28 +6,20 @@
         WindowStyle="None"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
+        ShowActivated="False"
         Background="#0B1222"
         PreviewKeyDown="DesktopWindow_PreviewKeyDown">
 
     <Grid>
-        <!-- Layer 1: Live Video or Image Wallpaper (GPU-accelerated optional subtle blur for Frosted Grain) -->
+        <!-- Layer 1: Live Video (created dynamically only when visible) or Image Wallpaper -->
         <Grid x:Name="WallpaperContainer">
-            <Grid.Effect>
-                <BlurEffect x:Name="WallpaperBlurEffect" Radius="0" KernelType="Gaussian"/>
-            </Grid.Effect>
-            <MediaElement x:Name="WallpaperVideo"
-                          LoadedBehavior="Manual"
-                          UnloadedBehavior="Manual"
-                          Stretch="UniformToFill"
-                          IsMuted="True"
-                          Visibility="Collapsed"
-                          MediaEnded="WallpaperVideo_MediaEnded"/>
             <Image x:Name="WallpaperImage"
                    Stretch="UniformToFill"
                    Visibility="Collapsed"/>
         </Grid>
 
-        <!-- Layer 2: Customizable Wallpaper Dimmer Scrim -->
+        <!-- Layer 2: Zero-Shader Frosted Veil + Customizable Wallpaper Dimmer Scrim -->
+        <Border x:Name="WallpaperFrostVeil" Background="#00121B30" IsHitTestVisible="False"/>
         <Border x:Name="WallpaperDimmer" Background="#36090D18" IsHitTestVisible="False"/>
 
         <!-- Layer 3: Subtle Procedural Film-Grain Atmosphere Overlay (Frosted Grain preset) -->

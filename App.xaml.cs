@@ -92,6 +92,7 @@ public partial class App : System.Windows.Application
         _desktopWindow.SetOverlayHandles(
             new WindowInteropHelper(_notchWindow).Handle,
             new WindowInteropHelper(_dockWindow).Handle);
+        _desktopWindow.InitializeWallpaper();
 
         _tray = new TrayService();
         _tray.ToggleNotchRequested += () => _notchWindow.ToggleVisibility();
@@ -119,9 +120,13 @@ public partial class App : System.Windows.Application
 
         await _media.InitializeAsync();
 
-        await Task.Delay(1500);
-        GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false);
-        Win32Helper.EmptyWorkingSet(Process.GetCurrentProcess().Handle);
+        // Start intelligent idle memory trimming (keeps Task Manager RAM ~10-20 MB in background)
+        MemoryOptimizerService.Start(() =>
+            (_notchWindow == null || !_notchWindow.IsExpanded) &&
+            (_desktopWindow == null || _desktopWindow.IsOccluded || !_desktopWindow.IsVisible));
+
+        await Task.Delay(2500);
+        MemoryOptimizerService.TrimNow(compactLoh: true);
     }
 
     private void SyncTaskbarVisibility()

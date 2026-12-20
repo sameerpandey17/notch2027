@@ -1,0 +1,137 @@
+<Window x:Class="Notch2027.NotchWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Notch2027 Dynamic Island"
+        Width="640" Height="290"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="{x:Null}"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize">
+
+    <Grid Background="{x:Null}">
+        <!-- Floating macOS / iOS Dynamic Island (rounded all 4 corners, floats 8px from top) -->
+        <Border x:Name="NotchShell"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                Margin="0,8,0,0"
+                Width="236"
+                Height="34"
+                CornerRadius="17"
+                Background="{DynamicResource NotchBackgroundBrush}"
+                BorderBrush="{DynamicResource NotchBorderBrush}"
+                BorderThickness="1"
+                ClipToBounds="True"
+                MouseEnter="NotchShell_MouseEnter"
+                MouseLeave="NotchShell_MouseLeave"
+                MouseLeftButtonDown="NotchShell_MouseLeftButtonDown"
+                PreviewMouseWheel="NotchShell_PreviewMouseWheel">
+
+            <Grid>
+                <!-- Specular glass sheen -->
+                <Border Background="{DynamicResource NotchGlassSheenBrush}"
+                        IsHitTestVisible="False"
+                        CornerRadius="17"/>
+
+                <!-- TUCKED BAR (when Auto-hide pill is enabled) -->
+                <Border x:Name="TuckedIndicator" Visibility="Collapsed"
+                        Width="88" Height="4" CornerRadius="2"
+                        Background="{DynamicResource AccentBrush}" Opacity="0.8"
+                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                <!-- COLLAPSED DYNAMIC ISLAND PILL -->
+                <Grid x:Name="CollapsedView" Height="34" VerticalAlignment="Top" Margin="16,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse x:Name="PillDot" Width="7" Height="7"
+                                 Fill="{DynamicResource AccentBrush}"
+                                 VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="PillStatusText" Text="Notch 2027"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   FontFamily="{StaticResource MacTextFont}"
+                                   FontSize="11.5" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="138"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <TextBlock x:Name="PillClockText" Grid.Column="1" Text="12:00"
+                               Foreground="{DynamicResource GoldBrush}"
+                               FontFamily="{StaticResource MacFont}"
+                               FontSize="12" FontWeight="SemiBold"
+                               VerticalAlignment="Center" Margin="8,0,0,0"/>
+                </Grid>
+
+                <!-- EXPANDED DYNAMIC ISLAND: Scroll-driven header + dot pills + Active Panel -->
+                <Grid x:Name="ExpandedView" Visibility="Collapsed" Opacity="0" Margin="16,12,16,14">
+                    <Grid.RenderTransform>
+                        <TranslateTransform x:Name="ExpandedSlide" Y="-8"/>
+                    </Grid.RenderTransform>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="10"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Minimal Dynamic Island Header (scroll wheel anywhere to switch!) -->
+                    <Grid Grid.Row="0" Margin="2,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Active Module Indicator -->
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path x:Name="ActiveModuleIcon" Data="{StaticResource IconMusic}"
+                                  Style="{StaticResource MacIconStyle}" Width="14" Height="14"
+                                  Stroke="{DynamicResource AccentBrush}" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="ActiveModuleTitle" Text="Media"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       FontFamily="{StaticResource MacFont}"
+                                       FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="· scroll" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontSize="10" Margin="7,1,0,0" VerticalAlignment="Center" Opacity="0.7"/>
+                        </StackPanel>
+
+                        <!-- Centered Interactive Dot Pagination (replaces bulky button row!) -->
+                        <StackPanel x:Name="NavDotsPanel" Grid.Column="1" Orientation="Horizontal"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                        <!-- Right Quick Actions: Planner, Theme, Pin, Settings -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                            <Button x:Name="PlannerQuickBtn" Style="{StaticResource PillButtonStyle}"
+                                    Padding="7,5" ToolTip="Toggle 2027 Desktop Layer (Win+Alt+D)"
+                                    Click="PlannerQuickBtn_Click">
+                                <Path Data="{StaticResource IconSparkle}" Style="{StaticResource MacIconStyle}"
+                                      Stroke="{DynamicResource GoldBrush}"/>
+                            </Button>
+                            <Button x:Name="ThemeQuickBtn" Style="{StaticResource PillButtonStyle}"
+                                    Padding="7,5" ToolTip="Switch Theme (Dark Glass / Liquid Glass)"
+                                    Click="ThemeQuickBtn_Click">
+                                <Path Data="{StaticResource IconTheme}" Style="{StaticResource MacIconStyle}"/>
+                            </Button>
+                            <Button x:Name="PinBtn" Style="{StaticResource PillButtonStyle}"
+                                    Padding="7,5" ToolTip="Pin Dynamic Island Open"
+                                    Click="PinBtn_Click">
+                                <Path x:Name="PinIconPath" Data="{StaticResource IconPin}" Style="{StaticResource MacIconStyle}"/>
+                            </Button>
+                            <Button x:Name="SettingsBtn" Style="{StaticResource PillButtonStyle}"
+                                    Padding="7,5" ToolTip="Settings &amp; Feature Toggles"
+                                    Click="SettingsBtn_Click">
+                                <Path Data="{StaticResource IconGear}" Style="{StaticResource MacIconStyle}"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Active Panel Host -->
+                    <ContentControl x:Name="PanelHost" Grid.Row="2"/>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

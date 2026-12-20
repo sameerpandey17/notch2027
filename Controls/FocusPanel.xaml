@@ -1,0 +1,77 @@
+<UserControl x:Class="Notch2027.Controls.FocusPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Style="{StaticResource GlassCardStyle}">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="120"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Circular Progress Ring -->
+            <Grid Grid.Column="0" Width="108" Height="108" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Ellipse Stroke="#22FFFFFF" StrokeThickness="6"/>
+                <Ellipse x:Name="ProgressRing"
+                         Stroke="{DynamicResource AccentBrush}"
+                         StrokeThickness="6"
+                         StrokeStartLineCap="Round"
+                         StrokeEndLineCap="Round"
+                         StrokeDashArray="0, 100"
+                         RenderTransformOrigin="0.5,0.5">
+                    <Ellipse.RenderTransform>
+                        <RotateTransform Angle="-90"/>
+                    </Ellipse.RenderTransform>
+                </Ellipse>
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock x:Name="TimerText" Text="25:00"
+                               Foreground="{DynamicResource GoldBrush}"
+                               FontSize="22" FontWeight="Bold" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="ModeText" Text="FOCUS"
+                               Style="{StaticResource MicroLabelStyle}"
+                               HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Controls & Presets -->
+            <Grid Grid.Column="2" VerticalAlignment="Center">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="0,0,0,10">
+                    <TextBlock Text="FOCUS TIMER" Style="{StaticResource MicroLabelStyle}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="SessionsText" Text="0 sessions today"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               FontSize="11" HorizontalAlignment="Right"/>
+                </Grid>
+
+                <!-- Presets -->
+                <WrapPanel Grid.Row="1" Margin="0,0,0,12">
+                    <Button Content="25m Focus" Style="{StaticResource PillButtonStyle}"
+                            Background="#1AFFFFFF" Margin="0,0,6,0" Click="Preset25_Click"/>
+                    <Button Content="50m Deep" Style="{StaticResource PillButtonStyle}"
+                            Background="#1AFFFFFF" Margin="0,0,6,0" Click="Preset50_Click"/>
+                    <Button Content="5m Break" Style="{StaticResource PillButtonStyle}"
+                            Background="#1AFFFFFF" Margin="0,0,6,0" Click="Preset5_Click"/>
+                    <Button Content="15m Rest" Style="{StaticResource PillButtonStyle}"
+                            Background="#1AFFFFFF" Click="Preset15_Click"/>
+                </WrapPanel>
+
+                <!-- Start / Reset -->
+                <StackPanel Grid.Row="2" Orientation="Horizontal">
+                    <Button x:Name="StartPauseBtn" Style="{StaticResource AccentButtonStyle}"
+                            Width="104" Height="32" Padding="0" Margin="0,0,8,0"
+                            Click="StartPauseBtn_Click">
+                        <TextBlock x:Name="StartPauseLabel" Text="▶ Start" FontSize="12.5" FontWeight="SemiBold"/>
+                    </Button>
+                    <Button Content="↺ Reset" Style="{StaticResource PillButtonStyle}"
+                            Background="#1AFFFFFF" Height="32" Padding="14,0"
+                            Click="ResetBtn_Click"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

@@ -1,0 +1,62 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Ultra-clear Liquid Glassmorphism: subtle greyish-white frost + bright specular glass rim -->
+    <Color x:Key="NotchBgColor">#991B1F2C</Color>
+    <Color x:Key="NotchBgBottomColor">#B0222838</Color>
+    <Color x:Key="NotchSpecularTopColor">#5AFFFFFF</Color>
+
+    <Color x:Key="CardBgColor">#36D8DCE8</Color>
+    <Color x:Key="CardBgBottomColor">#261E2434</Color>
+    <Color x:Key="CardBorderColor">#6EFFFFFF</Color>
+    <Color x:Key="CardBorderBottomColor">#28FFFFFF</Color>
+
+    <Color x:Key="NavBgColor">#44202636</Color>
+    <Color x:Key="NavActiveBgColor">#628CA8FF</Color>
+    <Color x:Key="HoverBgColor">#36FFFFFF</Color>
+
+    <Color x:Key="AccentPeriwinkleColor">#92AAFF</Color>
+    <Color x:Key="AccentGoldColor">#FFE7AD</Color>
+    <Color x:Key="TextPrimaryColor">#FFFFFF</Color>
+    <Color x:Key="TextSecondaryColor">#E0E4F0</Color>
+    <Color x:Key="SuccessColor">#32D74B</Color>
+    <Color x:Key="MacBlueColor">#409CFF</Color>
+
+    <LinearGradientBrush x:Key="NotchBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource NotchBgColor}" Offset="0"/>
+        <GradientStop Color="{StaticResource NotchBgBottomColor}" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="NotchGlassSheenBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource NotchSpecularTopColor}" Offset="0"/>
+        <GradientStop Color="#18FFFFFF" Offset="0.4"/>
+        <GradientStop Color="#00FFFFFF" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="NotchBorderBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#88FFFFFF" Offset="0"/>
+        <GradientStop Color="#32FFFFFF" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="CardBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource CardBgColor}" Offset="0"/>
+        <GradientStop Color="{StaticResource CardBgBottomColor}" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="CardBorderBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource CardBorderColor}" Offset="0"/>
+        <GradientStop Color="{StaticResource CardBorderBottomColor}" Offset="1"/>
+    </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="NavBackgroundBrush" Color="{StaticResource NavBgColor}"/>
+    <SolidColorBrush x:Key="NavActiveBackgroundBrush" Color="{StaticResource NavActiveBgColor}"/>
+    <SolidColorBrush x:Key="HoverBackgroundBrush" Color="{StaticResource HoverBgColor}"/>
+
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentPeriwinkleColor}"/>
+    <SolidColorBrush x:Key="GoldBrush" Color="{StaticResource AccentGoldColor}"/>
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}"/>
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}"/>
+    <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}"/>
+    <SolidColorBrush x:Key="MacBlueBrush" Color="{StaticResource MacBlueColor}"/>
+
+</ResourceDictionary>

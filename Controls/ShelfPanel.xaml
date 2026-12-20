@@ -1,0 +1,29 @@
+<UserControl x:Class="Notch2027.Controls.ShelfPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             AllowDrop="True" Drop="Shelf_Drop" DragOver="Shelf_DragOver">
+    <Border Style="{StaticResource GlassCardStyle}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="0,0,0,8">
+                <TextBlock Text="FILE SHELF · DROP FILES HERE, DRAG OUT ANYTIME" Style="{StaticResource MicroLabelStyle}" VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="+ Add" Style="{StaticResource PillButtonStyle}" Padding="8,2" FontSize="10.5" Click="AddFile_Click"/>
+                    <Button Content="Clear" Style="{StaticResource PillButtonStyle}" Padding="8,2" FontSize="10.5" Click="Clear_Click"/>
+                </StackPanel>
+            </Grid>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="110">
+                <WrapPanel x:Name="FilesWrap"/>
+            </ScrollViewer>
+
+            <TextBlock x:Name="EmptyHint" Grid.Row="1" Text="Drag &amp; drop files onto this area to stash them temporarily."
+                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Grid>
+    </Border>
+</UserControl>

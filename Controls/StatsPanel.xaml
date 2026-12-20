@@ -1,0 +1,46 @@
+<UserControl x:Class="Notch2027.Controls.StatsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UniformGrid Columns="3">
+        <!-- CPU -->
+        <Border Style="{StaticResource GlassCardStyle}" Margin="0,0,8,0">
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="CPU LOAD" Style="{StaticResource MicroLabelStyle}"/>
+                <TextBlock x:Name="CpuText" Text="0%" Foreground="{DynamicResource GoldBrush}"
+                           FontSize="26" FontWeight="Bold" Margin="0,4,0,6"/>
+                <Border Height="5" CornerRadius="2.5" Background="#22FFFFFF">
+                    <Border x:Name="CpuBar" HorizontalAlignment="Left" Width="10"
+                            CornerRadius="2.5" Background="{DynamicResource AccentBrush}"/>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- RAM -->
+        <Border Style="{StaticResource GlassCardStyle}" Margin="0,0,8,0">
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="SYSTEM RAM" Style="{StaticResource MicroLabelStyle}"/>
+                <TextBlock x:Name="RamText" Text="0%" Foreground="{DynamicResource GoldBrush}"
+                           FontSize="26" FontWeight="Bold" Margin="0,4,0,2"/>
+                <TextBlock x:Name="RamSubText" Text="0 / 16 GB" Foreground="{DynamicResource TextSecondaryBrush}"
+                           FontSize="10.5" Margin="0,0,0,4"/>
+                <Border Height="5" CornerRadius="2.5" Background="#22FFFFFF">
+                    <Border x:Name="RamBar" HorizontalAlignment="Left" Width="10"
+                            CornerRadius="2.5" Background="{DynamicResource SuccessBrush}"/>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- Battery / Power -->
+        <Border Style="{StaticResource GlassCardStyle}">
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="POWER &amp; APP" Style="{StaticResource MicroLabelStyle}"/>
+                <TextBlock x:Name="BatteryText" Text="100%" Foreground="{DynamicResource GoldBrush}"
+                           FontSize="26" FontWeight="Bold" Margin="0,4,0,2"/>
+                <TextBlock x:Name="BatterySubText" Text="Plugged in" Foreground="{DynamicResource TextSecondaryBrush}"
+                           FontSize="10.5" Margin="0,0,0,4"/>
+                <TextBlock x:Name="AppRamText" Text="Notch: 0 MB" Foreground="{DynamicResource AccentBrush}"
+                           FontSize="10.5" FontWeight="SemiBold"/>
+            </StackPanel>
+        </Border>
+    </UniformGrid>
+</UserControl>

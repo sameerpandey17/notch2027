@@ -1,0 +1,78 @@
+<Window x:Class="Notch2027.DockWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Notch2027 Bottom Dock"
+        SizeToContent="Width"
+        Height="56"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="{x:Null}"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        SizeChanged="DockWindow_SizeChanged">
+
+    <!-- Dynamic macOS Floating Bottom Dock / Notch -->
+    <Border Background="{DynamicResource NotchBackgroundBrush}"
+            BorderBrush="{DynamicResource NotchBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="20"
+            Padding="10,6"
+            VerticalAlignment="Center">
+        <Grid>
+            <Border Background="{DynamicResource NotchGlassSheenBrush}"
+                    IsHitTestVisible="False"
+                    CornerRadius="20" Margin="-10,-6"/>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- Show Desktop / 2027 Wallpaper Button -->
+                <Button Style="{StaticResource PillButtonStyle}" Padding="8,6"
+                        ToolTip="Show Desktop / 2027 Wallpaper (Win+D)"
+                        Click="ShowDesktop_Click">
+                    <Path Data="{StaticResource IconDesktop}" Style="{StaticResource MacIconStyle}"
+                          Width="16" Height="16" Stroke="{DynamicResource GoldBrush}"/>
+                </Button>
+
+                <!-- Dynamic Running Apps List (grows/shrinks automatically!) -->
+                <StackPanel x:Name="OpenAppsPanel" Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0"/>
+
+                <!-- Glass Divider -->
+                <Border Width="1" Height="24" Background="#32FFFFFF" Margin="8,0"/>
+
+                <!-- Quick Connectivity & Control Center (Wi-Fi, Bluetooth, Quick Settings) -->
+                <Button Style="{StaticResource PillButtonStyle}" Padding="8,6"
+                        ToolTip="Wi-Fi Settings" Click="Wifi_Click">
+                    <Path Data="{StaticResource IconWifi}" Style="{StaticResource MacIconStyle}" Width="15" Height="15"/>
+                </Button>
+
+                <Button Style="{StaticResource PillButtonStyle}" Padding="8,6"
+                        ToolTip="Bluetooth Settings" Click="Bluetooth_Click">
+                    <Path Data="{StaticResource IconBluetooth}" Style="{StaticResource MacIconStyle}" Width="15" Height="15"/>
+                </Button>
+
+                <Button Style="{StaticResource PillButtonStyle}" Padding="8,6"
+                        ToolTip="Quick Settings Control Center (Wi-Fi, Bluetooth, Brightness, Volume)"
+                        Click="QuickSettings_Click">
+                    <Path Data="{StaticResource IconSliders}" Style="{StaticResource MacIconStyle}" Width="15" Height="15"
+                          Stroke="{DynamicResource AccentBrush}"/>
+                </Button>
+
+                <!-- Battery & Live Clock Pill -->
+                <Border Background="#22FFFFFF" CornerRadius="12" Padding="10,4" Margin="6,0,2,0"
+                        Cursor="Hand" MouseLeftButtonUp="QuickSettings_Click"
+                        ToolTip="Click to open Quick Settings">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="DockBatteryText" Text="100%"
+                                   Foreground="{DynamicResource SuccessBrush}"
+                                   FontFamily="{StaticResource MacTextFont}"
+                                   FontSize="11" FontWeight="SemiBold" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="DockClockText" Text="16:00"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   FontFamily="{StaticResource MacFont}"
+                                   FontSize="12" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

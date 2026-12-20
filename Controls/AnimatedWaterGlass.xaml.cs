@@ -17,7 +17,7 @@ public partial class AnimatedWaterGlass : System.Windows.Controls.UserControl
     public void SetFillRatio(double ratio)
     {
         double clamped = Math.Clamp(ratio, 0.0, 1.0);
-        double targetHeight = clamped <= 0.001 ? 0 : Math.Max(12, clamped * 68.0);
+        double targetHeight = clamped <= 0.001 ? 0 : Math.Max(14, clamped * 72.0);
 
         var anim = new DoubleAnimation(targetHeight, TimeSpan.FromMilliseconds(460))
         {

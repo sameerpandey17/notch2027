@@ -96,6 +96,36 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
         double cx = 600, cy = 340;
         double radius = 215;
 
+        // Concentric orbital guide rings for Apple spatial depth
+        foreach (double r in new[] { 125.0, 215.0, 305.0 })
+        {
+            var orbit = new Ellipse
+            {
+                Width = r * 2,
+                Height = r * 2,
+                Stroke = new SolidColorBrush(System.Windows.Media.Color.FromArgb(26, 255, 255, 255)),
+                StrokeThickness = 1,
+                IsHitTestVisible = false
+            };
+            Canvas.SetLeft(orbit, cx - r);
+            Canvas.SetTop(orbit, cy - r);
+            MapCanvas.Children.Add(orbit);
+        }
+
+        // Soft halo behind center node
+        var halo = new Ellipse
+        {
+            Width = 204,
+            Height = 204,
+            Fill = new RadialGradientBrush(
+                System.Windows.Media.Color.FromArgb(85, 131, 148, 255),
+                System.Windows.Media.Color.FromArgb(0, 131, 148, 255)),
+            IsHitTestVisible = false
+        };
+        Canvas.SetLeft(halo, cx - 102);
+        Canvas.SetTop(halo, cy - 102);
+        MapCanvas.Children.Add(halo);
+
         // Draw dotted connectors first
         for (int i = 0; i < _goals.Count; i++)
         {
@@ -213,7 +243,25 @@ public partial class VisionMapView : System.Windows.Controls.UserControl
 
             Canvas.SetLeft(circle, gx - 66);
             Canvas.SetTop(circle, gy - 66);
+            MacMotion.AttachHoverScale(circle, 1.07);
             MapCanvas.Children.Add(circle);
+
+            // Orbiting branch dots around goals that have branches (matches the 2027 reel!)
+            int dotsToDraw = Math.Min(count, 10);
+            for (int d = 0; d < dotsToDraw; d++)
+            {
+                double da = (d * (360.0 / Math.Max(1, dotsToDraw))) * Math.PI / 180.0;
+                var dot = new Ellipse
+                {
+                    Width = 6,
+                    Height = 6,
+                    Fill = (System.Windows.Media.Brush)FindResource("GoldBrush"),
+                    IsHitTestVisible = false
+                };
+                Canvas.SetLeft(dot, gx + 75 * Math.Cos(da) - 3);
+                Canvas.SetTop(dot, gy + 75 * Math.Sin(da) - 3);
+                MapCanvas.Children.Add(dot);
+            }
         }
     }
 

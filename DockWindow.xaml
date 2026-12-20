@@ -3,76 +3,132 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Notch2027 Bottom Dock"
         SizeToContent="Width"
-        Height="56"
+        Height="52"
         WindowStyle="None"
-        AllowsTransparency="True"
-        Background="{x:Null}"
+        AllowsTransparency="False"
+        Background="Transparent"
         Topmost="True"
         ShowInTaskbar="False"
         ResizeMode="NoResize"
         SizeChanged="DockWindow_SizeChanged">
 
-    <!-- Dynamic macOS Floating Bottom Dock / Notch -->
-    <Border Background="{DynamicResource NotchBackgroundBrush}"
-            BorderBrush="{DynamicResource NotchBorderBrush}"
-            BorderThickness="1"
-            CornerRadius="20"
-            Padding="10,6"
-            VerticalAlignment="Center">
-        <Grid>
-            <Border Background="{DynamicResource NotchGlassSheenBrush}"
-                    IsHitTestVisible="False"
-                    CornerRadius="20" Margin="-10,-6"/>
+    <!-- WindowChrome + DWMWA_SYSTEMBACKDROP_TYPE gives REAL Windows 11 native Acrylic blur + smooth rounded corners! -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0"
+                      CornerRadius="0"
+                      GlassFrameThickness="-1"
+                      ResizeBorderThickness="0"/>
+    </WindowChrome.WindowChrome>
 
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <!-- Show Desktop / 2027 Wallpaper Button -->
-                <Button Style="{StaticResource PillButtonStyle}" Padding="8,6"
-                        ToolTip="Show Desktop / 2027 Wallpaper (Win+D)"
-                        Click="ShowDesktop_Click">
-                    <Path Data="{StaticResource IconDesktop}" Style="{StaticResource MacIconStyle}"
-                          Width="16" Height="16" Stroke="{DynamicResource GoldBrush}"/>
-                </Button>
+    <Window.Resources>
+        <Style x:Key="DockAppButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="7,4,7,3"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.85"/>
+            <Setter Property="RenderTransform">
+                <Setter.Value>
+                    <TransformGroup>
+                        <ScaleTransform ScaleX="1" ScaleY="1"/>
+                        <TranslateTransform Y="0"/>
+                    </TransformGroup>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#24FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Trigger.EnterActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1.18" Duration="0:0:0.14"/>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1.18" Duration="0:0:0.14"/>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="-3" Duration="0:0:0.14"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.EnterActions>
+                    <Trigger.ExitActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1.0" Duration="0:0:0.14"/>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1.0" Duration="0:0:0.14"/>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)" To="0" Duration="0:0:0.14"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.ExitActions>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
 
-                <!-- Dynamic Running Apps List (grows/shrinks automatically!) -->
-                <StackPanel x:Name="OpenAppsPanel" Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0"/>
+    <!-- Subtle obsidian glass tint over native Windows 11 Acrylic blur -->
+    <Border Background="#780C0E14" Padding="12,5">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <!-- Show Desktop / 2027 Wallpaper -->
+            <Button Style="{StaticResource DockAppButtonStyle}" Padding="8,6"
+                    ToolTip="Show Desktop / 2027 Wallpaper (Win+D)"
+                    Click="ShowDesktop_Click">
+                <Path Data="{StaticResource IconDesktop}" Style="{StaticResource MacIconStyle}"
+                      Width="17" Height="17" Stroke="#F6D88E"/>
+            </Button>
 
-                <!-- Glass Divider -->
-                <Border Width="1" Height="24" Background="#32FFFFFF" Margin="8,0"/>
+            <!-- Dynamic Running Apps (with hover lift & magnification!) -->
+            <StackPanel x:Name="OpenAppsPanel" Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0"/>
 
-                <!-- Quick Connectivity & Control Center (Wi-Fi, Bluetooth, Quick Settings) -->
-                <Button Style="{StaticResource PillButtonStyle}" Padding="8,6"
-                        ToolTip="Wi-Fi Settings" Click="Wifi_Click">
-                    <Path Data="{StaticResource IconWifi}" Style="{StaticResource MacIconStyle}" Width="15" Height="15"/>
-                </Button>
+            <!-- Divider -->
+            <Border Width="1" Height="24" Background="#36FFFFFF" Margin="8,0"/>
 
-                <Button Style="{StaticResource PillButtonStyle}" Padding="8,6"
-                        ToolTip="Bluetooth Settings" Click="Bluetooth_Click">
-                    <Path Data="{StaticResource IconBluetooth}" Style="{StaticResource MacIconStyle}" Width="15" Height="15"/>
-                </Button>
+            <!-- Quick Connectivity & Control Center -->
+            <Button Style="{StaticResource DockAppButtonStyle}" Padding="8,6"
+                    ToolTip="Wi-Fi Settings" Click="Wifi_Click">
+                <Path Data="{StaticResource IconWifi}" Style="{StaticResource MacIconStyle}"
+                      Width="16" Height="16" Stroke="#F2F4F8"/>
+            </Button>
 
-                <Button Style="{StaticResource PillButtonStyle}" Padding="8,6"
-                        ToolTip="Quick Settings Control Center (Wi-Fi, Bluetooth, Brightness, Volume)"
-                        Click="QuickSettings_Click">
-                    <Path Data="{StaticResource IconSliders}" Style="{StaticResource MacIconStyle}" Width="15" Height="15"
-                          Stroke="{DynamicResource AccentBrush}"/>
-                </Button>
+            <Button Style="{StaticResource DockAppButtonStyle}" Padding="8,6"
+                    ToolTip="Bluetooth Settings" Click="Bluetooth_Click">
+                <Path Data="{StaticResource IconBluetooth}" Style="{StaticResource MacIconStyle}"
+                      Width="16" Height="16" Stroke="#F2F4F8"/>
+            </Button>
 
-                <!-- Battery & Live Clock Pill -->
-                <Border Background="#22FFFFFF" CornerRadius="12" Padding="10,4" Margin="6,0,2,0"
-                        Cursor="Hand" MouseLeftButtonUp="QuickSettings_Click"
-                        ToolTip="Click to open Quick Settings">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock x:Name="DockBatteryText" Text="100%"
-                                   Foreground="{DynamicResource SuccessBrush}"
-                                   FontFamily="{StaticResource MacTextFont}"
-                                   FontSize="11" FontWeight="SemiBold" Margin="0,0,8,0"/>
-                        <TextBlock x:Name="DockClockText" Text="16:00"
-                                   Foreground="{DynamicResource TextPrimaryBrush}"
-                                   FontFamily="{StaticResource MacFont}"
-                                   FontSize="12" FontWeight="SemiBold"/>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-        </Grid>
+            <Button Style="{StaticResource DockAppButtonStyle}" Padding="8,6"
+                    ToolTip="Quick Settings Control Center (Wi-Fi, Bluetooth, Brightness, Volume)"
+                    Click="QuickSettings_Click">
+                <Path Data="{StaticResource IconSliders}" Style="{StaticResource MacIconStyle}"
+                      Width="16" Height="16" Stroke="{DynamicResource AccentBrush}"/>
+            </Button>
+
+            <!-- Crisp High-Contrast Clock & Battery Pill -->
+            <Border Background="#1EFFFFFF" CornerRadius="10" Padding="10,5" Margin="6,0,2,0"
+                    Cursor="Hand" MouseLeftButtonUp="QuickSettings_Click"
+                    ToolTip="Click to open Quick Settings">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="DockClockText" Text="16:00"
+                               Foreground="#FFFFFF"
+                               FontFamily="{StaticResource MacFont}"
+                               FontSize="12.5" FontWeight="SemiBold"/>
+                    <TextBlock Text=" · " Foreground="#77FFFFFF" FontSize="11"/>
+                    <TextBlock x:Name="DockBatteryText" Text="100%"
+                               Foreground="#D8DCE6"
+                               FontFamily="{StaticResource MacTextFont}"
+                               FontSize="11.5" FontWeight="Medium"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
     </Border>
 </Window>

@@ -3,9 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctl="clr-namespace:Notch2027.Controls">
     <UserControl.Resources>
-        <!-- Sleek macOS Bento GridSplitter: invisible until hovered, then glows subtly -->
         <Style x:Key="BentoVSplitter" TargetType="GridSplitter">
-            <Setter Property="Width" Value="10"/>
+            <Setter Property="Width" Value="12"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="VerticalAlignment" Value="Stretch"/>
             <Setter Property="Background" Value="Transparent"/>
@@ -14,8 +13,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="GridSplitter">
                         <Grid Background="Transparent">
-                            <Border x:Name="Bar" Width="3" Height="36" CornerRadius="1.5"
-                                    Background="#00FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Border x:Name="Bar" Width="3" Height="40" CornerRadius="1.5" Background="#00FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -28,7 +26,7 @@
         </Style>
 
         <Style x:Key="BentoHSplitter" TargetType="GridSplitter">
-            <Setter Property="Height" Value="10"/>
+            <Setter Property="Height" Value="12"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
             <Setter Property="VerticalAlignment" Value="Stretch"/>
             <Setter Property="Background" Value="Transparent"/>
@@ -37,8 +35,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="GridSplitter">
                         <Grid Background="Transparent">
-                            <Border x:Name="Bar" Height="3" Width="44" CornerRadius="1.5"
-                                    Background="#00FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Border x:Name="Bar" Height="3" Width="48" CornerRadius="1.5" Background="#00FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -49,375 +46,497 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Quick Action Square Tile Button -->
+        <Style x:Key="QuickActionTileStyle" TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
+            <Setter Property="Width" Value="82"/>
+            <Setter Property="Height" Value="68"/>
+            <Setter Property="Background" Value="#20FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#26FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="Padding" Value="6"/>
+        </Style>
     </UserControl.Resources>
 
-    <!-- Linked Dynamic Bento Grid: resizing any card fluidly adjusts neighbors with MinWidth/MinHeight -->
+    <!-- Target SS 2 Layout: Purposeful, Lush Bento Dashboard with Linked GridSplitters -->
     <Grid x:Name="RootBento">
         <Grid.RowDefinitions>
-            <RowDefinition x:Name="RowTop" Height="1.05*" MinHeight="125"/>
-            <RowDefinition Height="10"/>
-            <RowDefinition x:Name="RowMid" Height="2.2*" MinHeight="250"/>
-            <RowDefinition Height="10"/>
-            <RowDefinition x:Name="RowBot" Height="1.35*" MinHeight="155"/>
+            <RowDefinition x:Name="RowTop" Height="1.05*" MinHeight="145"/>
+            <RowDefinition Height="12"/>
+            <RowDefinition x:Name="RowMid" Height="1.75*" MinHeight="210"/>
+            <RowDefinition Height="12"/>
+            <RowDefinition x:Name="RowBot" Height="1.55*" MinHeight="195"/>
         </Grid.RowDefinitions>
 
-        <!-- TOP ROW: Countdown | Brain Dump -->
+        <!-- ==================== TOP ROW: Weather+Date Split | Quick Actions + Mantra ==================== -->
         <Grid Grid.Row="0">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="TopCol0" Width="1.05*" MinWidth="260"/>
-                <ColumnDefinition Width="10"/>
-                <ColumnDefinition x:Name="TopCol1" Width="1.95*" MinWidth="320"/>
+                <ColumnDefinition x:Name="TopCol0" Width="1.05*" MinWidth="290"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition x:Name="TopCol1" Width="2.15*" MinWidth="420"/>
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource GlassCardStyle}">
+            <!-- 1. Weather + Date Split Card -->
+            <Border Grid.Column="0" Style="{StaticResource GlassCardStyle}" Padding="0" CornerRadius="20" ClipToBounds="True">
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                            <Path Data="{StaticResource IconClock}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource AccentBrush}" Margin="0,0,6,0"/>
-                            <TextBlock Text="2027 COUNTDOWN" Style="{StaticResource MicroLabelStyle}"/>
+                    <!-- Soft sky-blue wave curve across bottom -->
+                    <Path Data="M 0,136 Q 90,118 185,134 T 420,126 L 420,200 L 0,200 Z" VerticalAlignment="Bottom" IsHitTestVisible="False">
+                        <Path.Fill>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#3838BDF8" Offset="0"/>
+                                <GradientStop Color="#0D38BDF8" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Path.Fill>
+                    </Path>
+                    <Path Data="M 0,136 Q 90,118 185,134 T 420,126" Stroke="#8838BDF8" StrokeThickness="1.4" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
+
+                    <Grid Margin="18,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="1"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left: Weather -->
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <Grid Width="34" Height="26" HorizontalAlignment="Left" Margin="0,0,0,4">
+                                <Ellipse Width="15" Height="15" Fill="#FBBF24" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,0,0,0"/>
+                                <Path Data="M 9,21 L 26,21 A 5.5,5.5 0 0,0 26,10.5 A 7.5,7.5 0 0,0 12,8.5 A 4.8,4.8 0 0,0 9,21 Z" Fill="#FFFFFF"/>
+                            </Grid>
+                            <TextBlock x:Name="TodayWxTemp" Text="19°" Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}" FontSize="32" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="TodayWxCond" Text="Partly cloudy" Foreground="#E4FFFFFF" FontSize="11.5"/>
+                            <TextBlock x:Name="TodayWxCity" Text="New Delhi" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5"/>
                         </StackPanel>
-                        <TextBlock x:Name="MonthDayText" Text="DEC 20" Foreground="{DynamicResource GoldBrush}"
-                                   FontFamily="{StaticResource MacFont}" FontSize="28" FontWeight="Bold"/>
-                        <TextBlock x:Name="GreetingText" Text="Good afternoon." Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12.5" Margin="0,1,0,6"/>
-                        <TextBlock x:Name="DaysTo2027Text" Text="11 days to 2027" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,5"/>
-                        <Border Height="5" CornerRadius="2.5" Background="#28FFFFFF">
-                            <Border x:Name="YearBarFill" HorizontalAlignment="Left" Width="120" CornerRadius="2.5" Background="{DynamicResource AccentBrush}"/>
-                        </Border>
-                    </StackPanel>
-                    <Grid Grid.Column="1" Width="70" Height="70" Margin="12,0,0,0" VerticalAlignment="Center">
-                        <Ellipse Stroke="#28FFFFFF" StrokeThickness="6"/>
-                        <Ellipse x:Name="YearRing" Stroke="{DynamicResource AccentBrush}" StrokeThickness="6"
-                                 StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5">
-                            <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
-                        </Ellipse>
-                        <TextBlock x:Name="YearPctText" Text="97%" Foreground="{DynamicResource GoldBrush}"
-                                   FontFamily="{StaticResource MacFont}" FontSize="14" FontWeight="Bold"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                        <!-- Hairline divider -->
+                        <Border Grid.Column="1" Background="#28FFFFFF" Margin="0,8"/>
+
+                        <!-- Right: Date + 2027 Countdown -->
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="16,0,0,0">
+                            <TextBlock x:Name="MonthDayText" Text="DEC 20" Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}" FontSize="22" FontWeight="Bold"/>
+                            <TextBlock x:Name="DayNameText" Text="Sunday" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12.5" Margin="0,2,0,14"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconMoon}" Style="{StaticResource MacIconStyle}" Width="12" Height="12" Stroke="{DynamicResource GoldBrush}" Margin="0,0,6,0"/>
+                                <TextBlock x:Name="DaysTo2027Text" Text="12 days to 2027" Foreground="{DynamicResource GoldBrush}" FontSize="11.5" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </StackPanel>
                     </Grid>
                 </Grid>
             </Border>
 
             <GridSplitter Grid.Column="1" Style="{StaticResource BentoVSplitter}"/>
 
-            <Border Grid.Column="2" Style="{StaticResource GlassCardStyle}">
-                <StackPanel VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <Path Data="{StaticResource IconSparkle}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource AccentBrush}" Margin="0,0,6,0"/>
-                        <TextBlock Text="CLEAR YOUR HEAD · BRAIN DUMP → TODAY'S PLAN" Style="{StaticResource MicroLabelStyle}"/>
+            <!-- 2. Quick Actions + Daily Mantra Card -->
+            <Border Grid.Column="2" Style="{StaticResource GlassCardStyle}" Padding="18,14" CornerRadius="20">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Path Data="{StaticResource IconBolt}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource GoldBrush}" Margin="0,0,7,0"/>
+                            <TextBlock Text="Quick Actions" Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}" FontSize="13.5" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Style="{StaticResource QuickActionTileStyle}" Click="QaNewNote_Click">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Path Data="{StaticResource IconPen}" Style="{StaticResource MacIconStyle}" Width="18" Height="18" Stroke="#FFFFFF" HorizontalAlignment="Center" Margin="0,0,0,7"/>
+                                    <TextBlock Text="New Note" Foreground="#E8FFFFFF" FontSize="10.5" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource QuickActionTileStyle}" Click="QaFocus_Click">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Path Data="{StaticResource IconPlay}" Style="{StaticResource MacIconStyle}" Width="18" Height="18" Stroke="#FFFFFF" HorizontalAlignment="Center" Margin="0,0,0,7"/>
+                                    <TextBlock Text="Focus Mode" Foreground="#E8FFFFFF" FontSize="10.5" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource QuickActionTileStyle}" Click="QaTodo_Click">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Path Data="{StaticResource IconCheck}" Style="{StaticResource MacIconStyle}" Width="18" Height="18" Stroke="#FFFFFF" HorizontalAlignment="Center" Margin="0,0,0,7"/>
+                                    <TextBlock Text="To-Do" Foreground="#E8FFFFFF" FontSize="10.5" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource QuickActionTileStyle}" Click="QaTimer_Click">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Path Data="{StaticResource IconClock}" Style="{StaticResource MacIconStyle}" Width="18" Height="18" Stroke="#FFFFFF" HorizontalAlignment="Center" Margin="0,0,0,7"/>
+                                    <TextBlock Text="25m Timer" Foreground="#E8FFFFFF" FontSize="10.5" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource QuickActionTileStyle}" Margin="0" Click="QaSearch_Click">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Path Data="{StaticResource IconSearch}" Style="{StaticResource MacIconStyle}" Width="18" Height="18" Stroke="#FFFFFF" HorizontalAlignment="Center" Margin="0,0,0,7"/>
+                                    <TextBlock Text="Search" Foreground="#E8FFFFFF" FontSize="10.5" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
                     </StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="10"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Background="#24FFFFFF" CornerRadius="10" Padding="10,7">
-                            <TextBox x:Name="BrainDumpBox" Background="Transparent" BorderThickness="0"
-                                     Foreground="{DynamicResource TextPrimaryBrush}" CaretBrush="{DynamicResource AccentBrush}"
-                                     FontSize="12.5" KeyDown="BrainDumpBox_KeyDown"/>
-                        </Border>
-                        <Button Grid.Column="2" Content="Sort it →" Style="{StaticResource AccentButtonStyle}"
-                                FontSize="12" Padding="16,7" Click="SortBrainDump_Click"/>
-                    </Grid>
-                    <WrapPanel Margin="0,8,0,0">
-                        <TextBlock Text="Quick:" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <Button Content="gym every mon wed fri 7am" Style="{StaticResource PillButtonStyle}" Background="#20FFFFFF" FontSize="10.5" Padding="9,3" Margin="0,0,6,0" Click="ChipExample_Click"/>
-                        <Button Content="call Mom sat 10am" Style="{StaticResource PillButtonStyle}" Background="#20FFFFFF" FontSize="10.5" Padding="9,3" Margin="0,0,6,0" Click="ChipExample_Click"/>
-                        <Button Content="walk every day 6pm" Style="{StaticResource PillButtonStyle}" Background="#20FFFFFF" FontSize="10.5" Padding="9,3" Click="ChipExample_Click"/>
-                    </WrapPanel>
-                </StackPanel>
+
+                    <!-- Right Mantra Accent -->
+                    <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="18,0,10,0">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Path Data="{StaticResource IconSparkle}" Style="{StaticResource MacIconStyle}" Width="15" Height="15" Stroke="{DynamicResource GoldBrush}" Fill="{DynamicResource GoldBrush}" Margin="0,0,8,0"/>
+                            <TextBlock Text="“Build something" Foreground="#F0FFFFFF" FontFamily="{StaticResource MacFont}" FontSize="16" FontWeight="Medium"/>
+                        </StackPanel>
+                        <TextBlock Text="great today.”" Foreground="{DynamicResource GoldBrush}" FontFamily="{StaticResource MacFont}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Grid>
             </Border>
         </Grid>
 
         <GridSplitter Grid.Row="1" Style="{StaticResource BentoHSplitter}"/>
 
-        <!-- MIDDLE ROW: Today's Plan | (Water + Sleep / Move) | Habits -->
+        <!-- ==================== MIDDLE ROW: Today's Plan | Hydration | Focus Timer | System Overview ==================== -->
         <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="MidCol0" Width="1.1*" MinWidth="230"/>
-                <ColumnDefinition Width="10"/>
-                <ColumnDefinition x:Name="MidCol1" Width="1.25*" MinWidth="320"/>
-                <ColumnDefinition Width="10"/>
-                <ColumnDefinition x:Name="MidCol2" Width="1.05*" MinWidth="240"/>
+                <ColumnDefinition x:Name="MidCol0" Width="1.1*" MinWidth="240"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition x:Name="MidCol1" Width="1.15*" MinWidth="260"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition x:Name="MidCol2" Width="0.88*" MinWidth="200"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition x:Name="MidCol3" Width="1.05*" MinWidth="250"/>
             </Grid.ColumnDefinitions>
 
-            <!-- Today's Plan -->
-            <Border Grid.Column="0" Style="{StaticResource GlassCardStyle}">
+            <!-- 3. Today's Plan (Rounded Square Checkboxes) -->
+            <Border Grid.Column="0" Style="{StaticResource GlassCardStyle}" Padding="16,14" CornerRadius="20">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconList}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource AccentBrush}" Margin="0,0,6,0"/>
-                            <TextBlock Text="TODAY'S PLAN" Style="{StaticResource MicroLabelStyle}"/>
+                            <Path Data="{StaticResource IconList}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource GoldBrush}" Margin="0,0,8,0"/>
+                            <TextBlock Text="Today's Plan" Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}" FontSize="14" FontWeight="SemiBold"/>
                         </StackPanel>
-                        <TextBlock x:Name="PlanCounterText" Text="0 of 3" HorizontalAlignment="Right" Foreground="{DynamicResource AccentBrush}" FontSize="11" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="PlanCounterText" Text="0 / 3" HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" FontWeight="SemiBold"/>
                     </Grid>
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                         <StackPanel x:Name="PlanTasksStack"/>
                     </ScrollViewer>
-                    <Grid Grid.Row="2" Margin="0,8,0,0">
+                    <Grid Grid.Row="2" Margin="0,10,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="6"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Background="#22FFFFFF" CornerRadius="8" Padding="8,5">
+                        <Border Grid.Column="0" Background="#22FFFFFF" CornerRadius="10" Padding="10,6">
                             <TextBox x:Name="NewTaskBox" Background="Transparent" BorderThickness="0"
-                                     Foreground="{DynamicResource TextPrimaryBrush}" CaretBrush="{DynamicResource AccentBrush}"
-                                     FontSize="11.5" KeyDown="NewTaskBox_KeyDown"/>
+                                     Foreground="#FFFFFF" CaretBrush="{DynamicResource AccentBrush}"
+                                     FontSize="11.5" KeyDown="NewTaskBox_KeyDown"
+                                     ToolTip="Add a task (e.g. 'Workout 6pm') &amp; press Enter"/>
                         </Border>
-                        <Button Grid.Column="2" Content="+" Style="{StaticResource AccentButtonStyle}" Padding="11,4" Click="AddTask_Click"/>
+                        <Button Grid.Column="2" Content="+ Add" Style="{StaticResource AccentButtonStyle}" Padding="12,6" FontSize="11.5" Click="AddTask_Click"/>
                     </Grid>
                 </Grid>
             </Border>
 
             <GridSplitter Grid.Column="1" Style="{StaticResource BentoVSplitter}"/>
 
-            <!-- Center Nested Bento: Water + Sleep on top, Move on bottom -->
-            <Grid Grid.Column="2">
-                <Grid.RowDefinitions>
-                    <RowDefinition x:Name="CenterTop" Height="1.15*" MinHeight="125"/>
-                    <RowDefinition Height="10"/>
-                    <RowDefinition x:Name="CenterBot" Height="1.0*" MinHeight="115"/>
-                </Grid.RowDefinitions>
-
-                <Grid Grid.Row="0">
+            <!-- 4. Hydration (ml Readout + Thick Blue Progress Bar + Tapered 3D Liquid Glass) -->
+            <Border Grid.Column="2" Style="{StaticResource GlassCardStyle}" Padding="18,14" CornerRadius="20">
+                <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition x:Name="WaterCol" Width="*" MinWidth="150"/>
-                        <ColumnDefinition Width="10"/>
-                        <ColumnDefinition x:Name="SleepCol" Width="*" MinWidth="150"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- Hydration with Animated Liquid Water Glass -->
-                    <Border Grid.Column="0" Style="{StaticResource GlassCardStyle}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
-                                <Path Data="{StaticResource IconDroplet}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource MacBlueBrush}" Margin="0,0,6,0"/>
-                                <TextBlock Text="HYDRATION" Style="{StaticResource MicroLabelStyle}"/>
-                            </StackPanel>
-                            <Grid Grid.Row="1" VerticalAlignment="Center">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="10"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <ctl:AnimatedWaterGlass x:Name="WaterGlass" Grid.Column="0"/>
-                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock x:Name="WaterCountText" Text="0" Foreground="{DynamicResource GoldBrush}" FontFamily="{StaticResource MacFont}" FontSize="26" FontWeight="Bold"/>
-                                        <TextBlock Text=" / 8" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" VerticalAlignment="Bottom" Margin="2,0,0,4"/>
-                                    </StackPanel>
-                                    <StackPanel x:Name="WaterDotsPanel" Orientation="Horizontal" Margin="0,5,0,0"/>
-                                </StackPanel>
-                            </Grid>
-                            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Button Content="−" Style="{StaticResource CircleIconButtonStyle}" Width="26" Height="26" Margin="0,0,6,0" Click="WaterMinus_Click"/>
-                                <Button Content="+" Style="{StaticResource AccentButtonStyle}" Width="26" Height="26" Padding="0" Click="WaterPlus_Click"/>
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-
-                    <GridSplitter Grid.Column="1" Style="{StaticResource BentoVSplitter}"/>
-
-                    <!-- Sleep -->
-                    <Border Grid.Column="2" Style="{StaticResource GlassCardStyle}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <Grid Grid.Row="0" Margin="0,0,0,4">
-                                <StackPanel Orientation="Horizontal">
-                                    <Path Data="{StaticResource IconMoon}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource AccentBrush}" Margin="0,0,6,0"/>
-                                    <TextBlock Text="SLEEP" Style="{StaticResource MicroLabelStyle}"/>
-                                </StackPanel>
-                                <TextBlock x:Name="SleepAvgText" Text="7d avg 7.0h" HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="9.5"/>
-                            </Grid>
-                            <TextBlock x:Name="SleepHoursText" Grid.Row="1" Text="7.0h" Foreground="{DynamicResource GoldBrush}" FontFamily="{StaticResource MacFont}" FontSize="26" FontWeight="Bold"/>
-                            <UniformGrid x:Name="SleepBarsGrid" Grid.Row="2" Columns="7" VerticalAlignment="Bottom" Height="36" Margin="0,2,0,6"/>
-                            <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Button Content="−" Style="{StaticResource CircleIconButtonStyle}" Width="26" Height="26" Margin="0,0,6,0" Click="SleepMinus_Click"/>
-                                <Button Content="+" Style="{StaticResource AccentButtonStyle}" Width="26" Height="26" Padding="0" Click="SleepPlus_Click"/>
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-                </Grid>
-
-                <GridSplitter Grid.Row="1" Style="{StaticResource BentoHSplitter}"/>
-
-                <!-- Move -->
-                <Border Grid.Row="2" Style="{StaticResource GlassCardStyle}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="90"/>
-                            <ColumnDefinition Width="12"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Grid Grid.Column="0" Width="82" Height="82" VerticalAlignment="Center">
-                            <Ellipse Stroke="#28FFFFFF" StrokeThickness="6"/>
-                            <Ellipse x:Name="MoveRing" Stroke="{DynamicResource AccentBrush}" StrokeThickness="6"
-                                     StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5">
-                                <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
-                            </Ellipse>
-                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock x:Name="MoveMinText" Text="0" Foreground="{DynamicResource GoldBrush}" FontFamily="{StaticResource MacFont}" FontSize="21" FontWeight="Bold" HorizontalAlignment="Center"/>
-                                <TextBlock Text="MIN" Style="{StaticResource MicroLabelStyle}" HorizontalAlignment="Center"/>
-                            </StackPanel>
-                        </Grid>
-                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                            <Grid Margin="0,0,0,8">
-                                <StackPanel Orientation="Horizontal">
-                                    <Path Data="{StaticResource IconBolt}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource AccentBrush}" Margin="0,0,6,0"/>
-                                    <TextBlock Text="MOVE" Style="{StaticResource MicroLabelStyle}"/>
-                                </StackPanel>
-                                <TextBlock Text="goal: 30 min" HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5"/>
-                            </Grid>
-                            <Button Content="+ 10 min" Style="{StaticResource AccentButtonStyle}" Margin="0,0,0,6" Click="MoveAdd10_Click"/>
-                            <UniformGrid Columns="3">
-                                <Button Content="+ 5" Style="{StaticResource PillButtonStyle}" Background="#20FFFFFF" Margin="0,0,4,0" Click="MoveAdd5_Click"/>
-                                <Button Content="- 5" Style="{StaticResource PillButtonStyle}" Background="#20FFFFFF" Margin="2,0,2,0" Click="MoveSub5_Click"/>
-                                <Button Content="- 10" Style="{StaticResource PillButtonStyle}" Background="#20FFFFFF" Margin="4,0,0,0" Click="MoveSub10_Click"/>
-                            </UniformGrid>
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                            <Path Data="{StaticResource IconDroplet}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource MacBlueBrush}" Fill="#5538BDF8" Margin="0,0,7,0"/>
+                            <TextBlock Text="Hydration" Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}" FontSize="14" FontWeight="SemiBold"/>
                         </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock x:Name="WaterMlText" Text="800" Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}" FontSize="30" FontWeight="Bold"/>
+                            <TextBlock Text=" / 2000 ml" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="14" VerticalAlignment="Bottom" Margin="4,0,0,5"/>
+                        </StackPanel>
+
+                        <Grid Margin="0,0,12,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Height="10" CornerRadius="5" Background="#28FFFFFF" VerticalAlignment="Center">
+                                <Border x:Name="WaterBarFill" HorizontalAlignment="Left" Width="64" CornerRadius="5">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="#38BDF8" Offset="0"/>
+                                            <GradientStop Color="#60A5FA" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                            </Border>
+                            <TextBlock x:Name="WaterPctText" Grid.Column="1" Text="40%" Foreground="#E8FFFFFF" FontSize="12" FontWeight="SemiBold" Margin="10,0,0,0"/>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="− 250ml" Style="{StaticResource PillButtonStyle}" Background="#20FFFFFF" Padding="10,5" FontSize="11" Margin="0,0,6,0" Click="WaterMinus_Click"/>
+                            <Button Content="+ 250ml" Style="{StaticResource AccentButtonStyle}" Padding="12,5" FontSize="11" Click="WaterPlus_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Tapered 3D Glass with Subtle Gold Sparkles -->
+                    <Grid Grid.Column="1" VerticalAlignment="Center" Margin="8,0,4,0" Cursor="Hand"
+                          MouseLeftButtonUp="WaterGlass_Click" ToolTip="Click glass to pour +250 ml">
+                        <ctl:AnimatedWaterGlass x:Name="WaterGlass" Width="74" Height="100"/>
+                        <Path Data="{StaticResource IconSparkle}" Fill="{DynamicResource GoldBrush}" Width="10" Height="10" Stretch="Uniform"
+                              HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-8,12,0,0" IsHitTestVisible="False"/>
+                        <Path Data="{StaticResource IconSparkle}" Fill="{DynamicResource GoldBrush}" Width="12" Height="12" Stretch="Uniform"
+                              HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-8,6" IsHitTestVisible="False"/>
                     </Grid>
-                </Border>
-            </Grid>
+                </Grid>
+            </Border>
 
             <GridSplitter Grid.Column="3" Style="{StaticResource BentoVSplitter}"/>
 
-            <!-- Habits -->
-            <Border Grid.Column="4" Style="{StaticResource GlassCardStyle}">
+            <!-- 5. Focus Timer Card (Glowing Radial Halo + Large Periwinkle Play Button) -->
+            <Border Grid.Column="4" Style="{StaticResource GlassCardStyle}" Padding="16,14" CornerRadius="20">
+                <Grid>
+                    <!-- Soft ambient radial violet halo -->
+                    <Ellipse Width="140" Height="140" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <Ellipse.Fill>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#448A9EFF" Offset="0"/>
+                                <GradientStop Color="#008A9EFF" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
+                    </Ellipse>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
+                        <Path Data="{StaticResource IconClock}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource AccentBrush}" Margin="0,0,7,0"/>
+                        <TextBlock Text="Focus Timer" Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}" FontSize="14" FontWeight="SemiBold"/>
+                    </StackPanel>
+
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,16,0,0">
+                        <TextBlock x:Name="TodayFocusText" Text="25:00" Foreground="#FFFFFF"
+                                   FontFamily="{StaticResource MacFont}" FontSize="38" FontWeight="Bold" HorizontalAlignment="Center"/>
+                        <Button x:Name="TodayFocusPlayBtn" Style="{StaticResource AccentButtonStyle}"
+                                Width="48" Height="48" Padding="0" Margin="0,10,0,0" Click="TodayFocusToggle_Click">
+                            <Path x:Name="TodayFocusIcon" Data="{StaticResource IconPlay}" Style="{StaticResource MacIconStyle}"
+                                  Width="16" Height="16" Fill="#0A0C12" Stroke="#0A0C12"/>
+                        </Button>
+                    </StackPanel>
+
+                    <Button Style="{StaticResource PillButtonStyle}" Padding="6" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                            Click="TodayFocusReset_Click" ToolTip="Reset Timer">
+                        <Path Data="{StaticResource IconReset}" Style="{StaticResource MacIconStyle}" Width="13" Height="13"/>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <GridSplitter Grid.Column="5" Style="{StaticResource BentoVSplitter}"/>
+
+            <!-- 6. System Overview Card (3 Bold Colored Gauges: CPU / Memory / Storage) -->
+            <Border Grid.Column="6" Style="{StaticResource GlassCardStyle}" Padding="16,14" CornerRadius="20">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
+
                     <Grid Grid.Row="0" Margin="0,0,0,10">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconFocus}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource AccentBrush}" Margin="0,0,6,0"/>
-                            <TextBlock Text="DAILY HABITS" Style="{StaticResource MicroLabelStyle}"/>
+                            <Path Data="{StaticResource IconDesktop}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource AccentBrush}" Margin="0,0,7,0"/>
+                            <TextBlock Text="System Overview" Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}" FontSize="14" FontWeight="SemiBold"/>
                         </StackPanel>
-                        <TextBlock x:Name="HabitsCounterText" Text="0/4 today" HorizontalAlignment="Right" Foreground="{DynamicResource AccentBrush}" FontSize="11" FontWeight="SemiBold"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Ellipse Width="6" Height="6" Fill="{DynamicResource SuccessBrush}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="All Good" Foreground="{DynamicResource SuccessBrush}" FontSize="10.5" FontWeight="SemiBold"/>
+                        </StackPanel>
                     </Grid>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                        <StackPanel x:Name="HabitsStack"/>
-                    </ScrollViewer>
+
+                    <UniformGrid Grid.Row="1" Columns="3" VerticalAlignment="Center">
+                        <!-- CPU -->
+                        <StackPanel HorizontalAlignment="Center">
+                            <Grid Width="68" Height="68">
+                                <Ellipse Stroke="#28FFFFFF" StrokeThickness="6"/>
+                                <Ellipse x:Name="SysCpuRing" Stroke="{DynamicResource MacBlueBrush}" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5">
+                                    <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                                </Ellipse>
+                                <TextBlock x:Name="SysCpuPct" Text="0%" Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                            <TextBlock Text="CPU" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                        </StackPanel>
+
+                        <!-- Memory -->
+                        <StackPanel HorizontalAlignment="Center">
+                            <Grid Width="68" Height="68">
+                                <Ellipse Stroke="#28FFFFFF" StrokeThickness="6"/>
+                                <Ellipse x:Name="SysRamRing" Stroke="{DynamicResource SuccessBrush}" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5">
+                                    <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                                </Ellipse>
+                                <TextBlock x:Name="SysRamPct" Text="0%" Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                            <TextBlock Text="Memory" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                        </StackPanel>
+
+                        <!-- Storage (C:) -->
+                        <StackPanel HorizontalAlignment="Center">
+                            <Grid Width="68" Height="68">
+                                <Ellipse Stroke="#28FFFFFF" StrokeThickness="6"/>
+                                <Ellipse x:Name="SysDiskRing" Stroke="{DynamicResource GoldBrush}" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5">
+                                    <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                                </Ellipse>
+                                <TextBlock x:Name="SysDiskPct" Text="0%" Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                            <TextBlock Text="Storage" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </UniformGrid>
                 </Grid>
             </Border>
         </Grid>
 
         <GridSplitter Grid.Row="3" Style="{StaticResource BentoHSplitter}"/>
 
-        <!-- BOTTOM ROW: Reading | Check-In | Streaks | One Line a Day -->
+        <!-- ==================== BOTTOM ROW: Events + Media | Quick Notes | Current Tasks ==================== -->
         <Grid Grid.Row="4">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="BotCol0" Width="0.95*" MinWidth="185"/>
-                <ColumnDefinition Width="10"/>
-                <ColumnDefinition x:Name="BotCol1" Width="1.05*" MinWidth="205"/>
-                <ColumnDefinition Width="10"/>
-                <ColumnDefinition x:Name="BotCol2" Width="1.05*" MinWidth="205"/>
-                <ColumnDefinition Width="10"/>
-                <ColumnDefinition x:Name="BotCol3" Width="1.15*" MinWidth="215"/>
+                <ColumnDefinition x:Name="BotCol0" Width="1.05*" MinWidth="250"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition x:Name="BotCol1" Width="1.35*" MinWidth="280"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition x:Name="BotCol2" Width="1.2*" MinWidth="260"/>
             </Grid.ColumnDefinitions>
 
-            <!-- Reading -->
-            <Border Grid.Column="0" Style="{StaticResource GlassCardStyle}">
-                <StackPanel VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                        <Path Data="{StaticResource IconBook}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource AccentBrush}" Margin="0,0,6,0"/>
-                        <TextBlock Text="READING" Style="{StaticResource MicroLabelStyle}"/>
-                    </StackPanel>
-                    <TextBlock x:Name="BookTitleText" Text="Atomic Habits" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                        <TextBlock x:Name="PagesText" Text="0" Foreground="{DynamicResource GoldBrush}" FontFamily="{StaticResource MacFont}" FontSize="26" FontWeight="Bold"/>
-                        <TextBlock Text=" / 20 pages" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" VerticalAlignment="Bottom" Margin="4,0,0,4"/>
-                    </StackPanel>
-                    <Border Height="5" CornerRadius="2.5" Background="#28FFFFFF" Margin="0,0,0,8">
-                        <Border x:Name="ReadingBarFill" HorizontalAlignment="Left" Width="8" CornerRadius="2.5" Background="{DynamicResource AccentBrush}"/>
-                    </Border>
-                    <UniformGrid Columns="3">
-                        <Button Content="- 1" Style="{StaticResource PillButtonStyle}" Background="#20FFFFFF" Margin="0,0,4,0" Click="ReadSub1_Click"/>
-                        <Button Content="+ 1" Style="{StaticResource PillButtonStyle}" Background="#20FFFFFF" Margin="2,0,2,0" Click="ReadAdd1_Click"/>
-                        <Button Content="+ 5" Style="{StaticResource AccentButtonStyle}" Padding="0,5" Margin="4,0,0,0" Click="ReadAdd5_Click"/>
-                    </UniformGrid>
-                </StackPanel>
-            </Border>
+            <!-- 7. Left Stack: Upcoming Events + Now Playing Mini Bar -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="10"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Style="{StaticResource GlassCardStyle}" Padding="16,12" CornerRadius="20">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconCalendar}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource AccentBrush}" Margin="0,0,7,0"/>
+                                <TextBlock Text="Upcoming Events" Foreground="#FFFFFF" FontSize="15" FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <Button Content="+ Add" Style="{StaticResource PillButtonStyle}" Padding="8,2" FontSize="11"
+                                    HorizontalAlignment="Right" Click="ToggleAddEvent_Click"/>
+                        </Grid>
+                        <Grid Grid.Row="1">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Border x:Name="AddEventBar" Grid.Row="0" Visibility="Collapsed"
+                                    Background="#22FFFFFF" CornerRadius="8" Padding="8,5" Margin="0,0,0,8">
+                                <TextBox x:Name="AddEventBox" Background="Transparent" BorderThickness="0"
+                                         Foreground="#FFFFFF" CaretBrush="{DynamicResource AccentBrush}" FontSize="12"
+                                         KeyDown="AddEventBox_KeyDown" ToolTip="Format: 'Dec 28 Demo Day' &amp; press Enter"/>
+                            </Border>
+                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                <StackPanel x:Name="UpcomingEventsStack"/>
+                            </ScrollViewer>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- Now Playing Mini Bar -->
+                <Border Grid.Row="2" Style="{StaticResource GlassCardStyle}" Padding="12,10" CornerRadius="18">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="46"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="46" Height="46" CornerRadius="10" Background="#24FFFFFF" ClipToBounds="True">
+                            <Grid>
+                                <Path x:Name="TodayMediaFallback" Data="{StaticResource IconMusic}" Style="{StaticResource MacIconStyle}" Width="18" Height="18" Stroke="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Image x:Name="TodayAlbumArt" Stretch="UniformToFill"/>
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                            <TextBlock x:Name="TodayMediaTitle" Text="Nothing playing" Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="TodayMediaArtist" Text="Play Spotify or YouTube" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                            <Button Style="{StaticResource PillButtonStyle}" Padding="6,4" Click="TodayPrev_Click">
+                                <Path Data="{StaticResource IconPrev}" Style="{StaticResource MacIconStyle}" Width="10" Height="10" Fill="#FFFFFF" Stroke="#FFFFFF"/>
+                            </Button>
+                            <Button Style="{StaticResource AccentButtonStyle}" Width="32" Height="32" Padding="0" Margin="4,0" Click="TodayPlayPause_Click">
+                                <Path x:Name="TodayPlayIcon" Data="{StaticResource IconPlay}" Style="{StaticResource MacIconStyle}" Width="11" Height="11" Fill="#0A0C12" Stroke="#0A0C12"/>
+                            </Button>
+                            <Button Style="{StaticResource PillButtonStyle}" Padding="6,4" Click="TodayNext_Click">
+                                <Path Data="{StaticResource IconNext}" Style="{StaticResource MacIconStyle}" Width="10" Height="10" Fill="#FFFFFF" Stroke="#FFFFFF"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
 
             <GridSplitter Grid.Column="1" Style="{StaticResource BentoVSplitter}"/>
 
-            <!-- Check-In -->
-            <Border Grid.Column="2" Style="{StaticResource GlassCardStyle}">
-                <StackPanel VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <Path Data="{StaticResource IconHeart}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource AccentBrush}" Margin="0,0,6,0"/>
-                        <TextBlock Text="CHECK-IN" Style="{StaticResource MicroLabelStyle}"/>
-                    </StackPanel>
-                    <TextBlock Text="Mood" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,4"/>
-                    <UniformGrid x:Name="MoodGrid" Columns="5" Margin="0,0,0,10"/>
-                    <TextBlock Text="Energy" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,4"/>
-                    <UniformGrid x:Name="EnergyGrid" Columns="5"/>
-                </StackPanel>
+            <!-- 8. Quick Notes Card (Warm Gold Save Pill + Formatting Bar) -->
+            <Border Grid.Column="2" Style="{StaticResource GlassCardStyle}" Padding="16,14" CornerRadius="20">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconPen}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource GoldBrush}" Margin="0,0,7,0"/>
+                            <TextBlock Text="Quick Notes" Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}" FontSize="14" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Ellipse Width="6" Height="6" Fill="{DynamicResource SuccessBrush}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TodayNoteStatus" Text="Saved" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Grid.Row="1" Background="#1C0A0E18" CornerRadius="12" Padding="12,10">
+                        <TextBox x:Name="TodayNotesBox" Background="Transparent" BorderThickness="0"
+                                 Foreground="#FFFFFF" CaretBrush="{DynamicResource GoldBrush}"
+                                 FontFamily="{StaticResource MacTextFont}" FontSize="12.5"
+                                 AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                 TextChanged="TodayNotesBox_TextChanged"/>
+                    </Border>
+
+                    <Grid Grid.Row="2" Margin="0,10,0,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="•" Style="{StaticResource PillButtonStyle}" FontSize="14" Padding="8,2" Click="InsertBullet_Click" ToolTip="Insert bullet"/>
+                            <Button Content="☐" Style="{StaticResource PillButtonStyle}" Padding="8,4" Click="InsertCheckbox_Click" ToolTip="Insert checkbox"/>
+                            <Button Content="Full Notes →" Style="{StaticResource PillButtonStyle}" Padding="8,4" FontSize="11" Click="OpenFullNotes_Click"/>
+                        </StackPanel>
+                        <Button Content="Save" Style="{StaticResource AccentButtonStyle}"
+                                Background="{DynamicResource GoldBrush}" Foreground="#10141F"
+                                Padding="20,6" FontSize="12" HorizontalAlignment="Right" Click="SaveTodayNote_Click"/>
+                    </Grid>
+                </Grid>
             </Border>
 
             <GridSplitter Grid.Column="3" Style="{StaticResource BentoVSplitter}"/>
 
-            <!-- Streaks -->
-            <Border Grid.Column="4" Style="{StaticResource GlassCardStyle}">
+            <!-- 9. Current Tasks & Habits Priorities (with Coral Due Badges) -->
+            <Border Grid.Column="4" Style="{StaticResource GlassCardStyle}" Padding="16,14" CornerRadius="20">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="0,0,0,8">
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconFlame}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource GoldBrush}" Margin="0,0,6,0"/>
-                            <TextBlock Text="STREAKS" Style="{StaticResource MicroLabelStyle}"/>
+                            <Path Data="{StaticResource IconCheck}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource AccentBrush}" Margin="0,0,7,0"/>
+                            <TextBlock Text="Daily Habits &amp; Priorities" Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}" FontSize="14" FontWeight="SemiBold"/>
                         </StackPanel>
-                        <TextBlock Text="days since" HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10"/>
+                        <TextBlock x:Name="HabitsCounterText" Text="0/4" HorizontalAlignment="Right" Foreground="{DynamicResource CoralBrush}" FontSize="11.5" FontWeight="SemiBold"/>
                     </Grid>
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                        <StackPanel x:Name="StreaksStack"/>
-                    </ScrollViewer>
-                </Grid>
-            </Border>
-
-            <GridSplitter Grid.Column="5" Style="{StaticResource BentoVSplitter}"/>
-
-            <!-- One Line a Day -->
-            <Border Grid.Column="6" Style="{StaticResource GlassCardStyle}">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
-                        <Path Data="{StaticResource IconPen}" Style="{StaticResource MacIconStyle}" Stroke="{DynamicResource AccentBrush}" Margin="0,0,6,0"/>
-                        <TextBlock Text="ONE LINE A DAY" Style="{StaticResource MicroLabelStyle}"/>
-                    </StackPanel>
-                    <Border Grid.Row="1" Background="#24FFFFFF" CornerRadius="8" Padding="8,6" Margin="0,0,0,8">
-                        <TextBox x:Name="OneLineBox" Background="Transparent" BorderThickness="0"
-                                 Foreground="{DynamicResource TextPrimaryBrush}" CaretBrush="{DynamicResource AccentBrush}"
-                                 FontSize="11.5" TextWrapping="Wrap" KeyDown="OneLineBox_KeyDown"
-                                 ToolTip="What is worth remembering about today? Press Enter to save."/>
-                    </Border>
-                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-                        <StackPanel x:Name="PastLinesStack"/>
+                        <StackPanel x:Name="HabitsStack"/>
                     </ScrollViewer>
                 </Grid>
             </Border>

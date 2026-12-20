@@ -74,3 +74,12 @@ public class NoteItem
     public string Body { get; set; } = string.Empty;
     public string UpdatedAt { get; set; } = DateTime.Now.ToString("MMM d, HH:mm");
 }
+
+public class CalendarEvent
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string DateLabel { get; set; } = DateTime.Today.ToString("MMM dd");
+    public string Title { get; set; } = string.Empty;
+    public string TimeLabel { get; set; } = string.Empty;
+    public string ColorHex { get; set; } = "#A58BFF";
+}

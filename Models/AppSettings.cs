@@ -3,7 +3,8 @@ namespace Notch2027.Models;
 public enum AppTheme
 {
     ReelDark,
-    LiquidGlass
+    LiquidGlass,
+    FrostedGrain
 }
 
 public class QuickEvent
@@ -23,25 +24,39 @@ public class LauncherApp
 
 public class AppSettings
 {
-    public AppTheme Theme { get; set; } = AppTheme.ReelDark;
+    public AppTheme Theme { get; set; } = AppTheme.FrostedGrain;
     public bool GameModeAutoHide { get; set; } = true;
     public bool AutoHideNotchPill { get; set; } = false;
     public bool StartWithWindows { get; set; } = true;
     public string ActiveTab { get; set; } = "Media";
     public string WeatherCity { get; set; } = "New Delhi";
     public string WallpaperVideoPath { get; set; } = string.Empty;
+    public double WallpaperOverlayOpacity { get; set; } = 0.22;
+    public double WallpaperBlurRadius { get; set; } = 10.0;
+    public bool SidebarCollapsed { get; set; } = false;
     public bool ShowDesktopLayer { get; set; } = true;
     public bool AutoPauseWallpaper { get; set; } = true;
     public bool ShowBottomDock { get; set; } = true;
+    public bool HideWindowsTaskbar { get; set; } = true;
 
-    // Clean Mode widget visibility toggles
+    // Crash-proof persistent focus timer state
+    public DateTime? FocusEndUtc { get; set; }
+    public int FocusRemainingSeconds { get; set; } = 1500;
+    public int FocusTotalSeconds { get; set; } = 1500;
+    public string FocusModeLabel { get; set; } = "DEEP WORK";
+
+    // Clean Mode Apple WidgetKit visibility toggles
     public Dictionary<string, bool> CleanWidgets { get; set; } = new()
     {
         ["ClockDate"] = true,
-        ["NowPlaying"] = true,
-        ["SystemRings"] = true,
+        ["Weather"] = true,
+        ["Calendar"] = true,
+        ["FocusDial"] = true,
         ["Hydration"] = true,
-        ["Weather"] = true
+        ["QuickNote"] = true,
+        ["Reminders"] = true,
+        ["NowPlaying"] = true,
+        ["SystemRings"] = true
     };
 
     // Feature toggles for the notch navbar

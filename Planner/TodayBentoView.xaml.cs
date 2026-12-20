@@ -1,9 +1,11 @@
+using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using Notch2027.Models;
 using Notch2027.Services;
 
@@ -11,306 +13,480 @@ namespace Notch2027.Planner;
 
 public partial class TodayBentoView : System.Windows.Controls.UserControl
 {
+    private const string TodayQuickNoteId = "today-dashboard-quick-note";
+
+    private readonly SettingsService _settings;
     private readonly PlannerDbService _db;
+    private readonly MediaService _media;
+    private readonly FocusTimerService _focus;
+    private readonly WeatherService _weather;
+    private readonly Action _onOpenNotes;
+    private readonly DispatcherTimer _sysTimer;
+    private readonly DispatcherTimer _noteAutosaveTimer;
     private readonly string _today = DateTime.Today.ToString("yyyy-MM-dd");
+
     private DailyLog _log = new();
+    private ulong _prevIdle, _prevKernel, _prevUser;
+    private bool _loadingNote;
 
-    private static readonly string[] MoodLabels = { "Rough", "Low", "Okay", "Good", "Great" };
-    private static readonly string[] EnergyLabels = { "Empty", "Low", "Steady", "High", "Full" };
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MEMORYSTATUSEX
+    {
+        public uint dwLength, dwMemoryLoad;
+        public ulong ullTotalPhys, ullAvailPhys, ullTotalPageFile, ullAvailPageFile, ullTotalVirtual, ullAvailVirtual, ullAvailExtendedVirtual;
+    }
 
-    public TodayBentoView(PlannerDbService db)
+    [DllImport("kernel32.dll")] private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
+    [DllImport("kernel32.dll")] private static extern bool GetSystemTimes(out ulong idle, out ulong kernel, out ulong user);
+
+    public TodayBentoView(
+        SettingsService settings,
+        PlannerDbService db,
+        MediaService media,
+        FocusTimerService focus,
+        WeatherService weather,
+        Action onOpenNotes)
     {
         InitializeComponent();
+        _settings = settings;
         _db = db;
-        Loaded += (_, _) => RefreshAll();
+        _media = media;
+        _focus = focus;
+        _weather = weather;
+        _onOpenNotes = onOpenNotes;
+
+        GetSystemTimes(out _prevIdle, out _prevKernel, out _prevUser);
+        _sysTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _sysTimer.Tick += (_, _) => UpdateSystemGauges();
+
+        _noteAutosaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+        _noteAutosaveTimer.Tick += (_, _) =>
+        {
+            _noteAutosaveTimer.Stop();
+            PersistTodayNote();
+        };
+
+        _media.StateChanged += UpdateMedia;
+        _focus.Tick += UpdateFocus;
+
+        Loaded += async (_, _) =>
+        {
+            RefreshAll();
+            await UpdateWeatherAsync();
+            _sysTimer.Start();
+        };
+        Unloaded += (_, _) => _sysTimer.Stop();
     }
 
     public void ResetLayout()
     {
         RowTop.Height = new GridLength(1.05, GridUnitType.Star);
-        RowMid.Height = new GridLength(2.2, GridUnitType.Star);
-        RowBot.Height = new GridLength(1.35, GridUnitType.Star);
+        RowMid.Height = new GridLength(1.75, GridUnitType.Star);
+        RowBot.Height = new GridLength(1.55, GridUnitType.Star);
 
         TopCol0.Width = new GridLength(1.05, GridUnitType.Star);
-        TopCol1.Width = new GridLength(1.95, GridUnitType.Star);
+        TopCol1.Width = new GridLength(2.15, GridUnitType.Star);
 
         MidCol0.Width = new GridLength(1.1, GridUnitType.Star);
-        MidCol1.Width = new GridLength(1.25, GridUnitType.Star);
-        MidCol2.Width = new GridLength(1.05, GridUnitType.Star);
+        MidCol1.Width = new GridLength(1.15, GridUnitType.Star);
+        MidCol2.Width = new GridLength(0.88, GridUnitType.Star);
+        MidCol3.Width = new GridLength(1.05, GridUnitType.Star);
 
-        CenterTop.Height = new GridLength(1.15, GridUnitType.Star);
-        CenterBot.Height = new GridLength(1.0, GridUnitType.Star);
-        WaterCol.Width = new GridLength(1, GridUnitType.Star);
-        SleepCol.Width = new GridLength(1, GridUnitType.Star);
-
-        BotCol0.Width = new GridLength(0.95, GridUnitType.Star);
-        BotCol1.Width = new GridLength(1.05, GridUnitType.Star);
-        BotCol2.Width = new GridLength(1.05, GridUnitType.Star);
-        BotCol3.Width = new GridLength(1.15, GridUnitType.Star);
+        BotCol0.Width = new GridLength(1.05, GridUnitType.Star);
+        BotCol1.Width = new GridLength(1.35, GridUnitType.Star);
+        BotCol2.Width = new GridLength(1.2, GridUnitType.Star);
     }
 
     public void RefreshAll()
     {
         _log = _db.GetDailyLog(_today);
-        RenderHeader();
+        RenderDateHeader();
         RenderTasks();
         RenderWater();
-        RenderSleep();
-        RenderMove();
+        UpdateFocus();
+        UpdateSystemGauges();
+        RenderEvents();
+        UpdateMedia(_media.CurrentState);
+        LoadQuickNote();
         RenderHabits();
-        RenderReading();
-        RenderCheckIn();
-        RenderStreaks();
-        RenderOneLine();
     }
 
-    private void RenderHeader()
+    private void RenderDateHeader()
     {
         var now = DateTime.Now;
         MonthDayText.Text = now.ToString("MMM dd").ToUpperInvariant();
-        GreetingText.Text = now.Hour < 12 ? "Good morning." : now.Hour < 18 ? "Good afternoon." : "Good evening.";
-
+        DayNameText.Text = now.ToString("dddd");
         var nextYear = new DateTime(now.Year + 1, 1, 1);
-        var startOfYear = new DateTime(now.Year, 1, 1);
-        double pct = Math.Clamp((now - startOfYear).TotalDays / (nextYear - startOfYear).TotalDays, 0, 1);
         int daysLeft = Math.Max(0, (int)Math.Ceiling((nextYear - now).TotalDays));
-
         DaysTo2027Text.Text = $"{daysLeft} days to {nextYear.Year}";
-        YearPctText.Text = $"{(int)Math.Round(pct * 100)}%";
-        YearBarFill.Width = Math.Max(8, 190 * pct);
+    }
 
-        double circ = 33.5;
-        YearRing.StrokeDashArray = new DoubleCollection { pct * circ, circ };
+    private async Task UpdateWeatherAsync()
+    {
+        var wx = await _weather.GetWeatherAsync(_settings.Current.WeatherCity);
+        if (wx == null) return;
+        TodayWxTemp.Text = $"{Math.Round(wx.TempC)}°";
+        TodayWxCond.Text = wx.Condition;
+        TodayWxCity.Text = wx.City;
     }
 
     private void RenderTasks()
     {
         var tasks = _db.GetTasksForDate(_today);
         int done = tasks.Count(t => t.IsDone);
-        PlanCounterText.Text = $"{done} of {tasks.Count}";
+        PlanCounterText.Text = $"{done} / {tasks.Count}";
         PlanTasksStack.Children.Clear();
+
+        var accent = BrushRes("AccentBrush");
+        var primary = BrushRes("TextPrimaryBrush");
+        var secondary = BrushRes("TextSecondaryBrush");
 
         foreach (var task in tasks)
         {
-            var row = new Grid { Margin = new Thickness(0, 0, 0, 7) };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(56) });
+            var t = task;
+            var row = new Grid { Margin = new Thickness(0, 0, 0, 9), Cursor = System.Windows.Input.Cursors.Hand };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var time = new TextBlock { Text = task.TimeSlot, Foreground = BrushRes("AccentBrush"), FontSize = 11, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(time, 0);
+            // Rounded square macOS checkbox
+            var box = new Border
+            {
+                Width = 18, Height = 18, CornerRadius = new CornerRadius(5),
+                Background = t.IsDone ? accent : System.Windows.Media.Brushes.Transparent,
+                BorderBrush = t.IsDone ? accent : new SolidColorBrush(System.Windows.Media.Color.FromArgb(110, 255, 255, 255)),
+                BorderThickness = new Thickness(1.4),
+                Margin = new Thickness(0, 0, 10, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            if (t.IsDone)
+            {
+                box.Child = new System.Windows.Shapes.Path
+                {
+                    Data = (Geometry)FindResource("IconCheck"),
+                    Stroke = new SolidColorBrush(System.Windows.Media.Color.FromRgb(10, 14, 24)),
+                    StrokeThickness = 2.4,
+                    Width = 11, Height = 11, Stretch = Stretch.Uniform,
+                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+            }
+            Grid.SetColumn(box, 0);
 
-            var title = new TextBlock { Text = task.Title, Foreground = BrushRes(task.IsDone ? "TextSecondaryBrush" : "TextPrimaryBrush"), TextDecorations = task.IsDone ? TextDecorations.Strikethrough : null, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            var title = new TextBlock
+            {
+                Text = t.Title,
+                Foreground = t.IsDone ? secondary : primary,
+                TextDecorations = t.IsDone ? TextDecorations.Strikethrough : null,
+                FontSize = 13.5,
+                FontWeight = FontWeights.Medium,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center
+            };
             Grid.SetColumn(title, 1);
 
-            var checkBtn = new System.Windows.Controls.Button { Content = task.IsDone ? "●" : "○", Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = BrushRes(task.IsDone ? "SuccessBrush" : "TextSecondaryBrush"), FontSize = 15, Cursor = System.Windows.Input.Cursors.Hand, Padding = new Thickness(6, 0, 4, 0) };
-            checkBtn.Click += (_, _) => { task.IsDone = !task.IsDone; _db.SaveTask(task); RenderTasks(); };
-            Grid.SetColumn(checkBtn, 2);
+            var del = new System.Windows.Controls.Button
+            {
+                Content = "×", Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0),
+                Foreground = secondary, FontSize = 12, Padding = new Thickness(6, 0, 0, 0), Cursor = System.Windows.Input.Cursors.Hand
+            };
+            del.Click += (_, e) => { e.Handled = true; _db.DeleteTask(t.Id); RenderTasks(); };
+            Grid.SetColumn(del, 2);
 
-            var delBtn = new System.Windows.Controls.Button { Content = "×", Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = BrushRes("TextSecondaryBrush"), FontSize = 12, Cursor = System.Windows.Input.Cursors.Hand, Padding = new Thickness(3, 0, 0, 0) };
-            delBtn.Click += (_, _) => { _db.DeleteTask(task.Id); RenderTasks(); };
-            Grid.SetColumn(delBtn, 3);
-
-            row.Children.Add(time); row.Children.Add(title); row.Children.Add(checkBtn); row.Children.Add(delBtn);
+            row.Children.Add(box); row.Children.Add(title); row.Children.Add(del);
+            row.MouseLeftButtonUp += (_, _) => { t.IsDone = !t.IsDone; _db.SaveTask(t); RenderTasks(); };
             PlanTasksStack.Children.Add(row);
         }
     }
 
     private void RenderWater()
     {
-        WaterCountText.Text = _log.WaterCups.ToString();
-        WaterGlass.SetFillRatio(_log.WaterCups / 8.0);
+        int ml = _log.WaterCups * 250;
+        double ratio = Math.Clamp(ml / 2000.0, 0, 1);
+        WaterMlText.Text = ml.ToString();
+        WaterPctText.Text = $"{(int)Math.Round(ratio * 100)}%";
+        WaterBarFill.Width = Math.Max(8, 160 * ratio);
+        WaterGlass.SetFillRatio(ratio);
+    }
 
-        WaterDotsPanel.Children.Clear();
-        for (int i = 0; i < 8; i++)
+    private void UpdateFocus()
+    {
+        TodayFocusText.Text = _focus.FormattedRemaining;
+        TodayFocusIcon.Data = (Geometry)FindResource(_focus.IsRunning ? "IconPause" : "IconPlay");
+    }
+
+    private void UpdateSystemGauges()
+    {
+        const double circ = 32.5; // 68px circle, 6px stroke
+
+        if (GetSystemTimes(out ulong idle, out ulong kernel, out ulong user))
         {
-            WaterDotsPanel.Children.Add(new Ellipse
+            ulong idleDiff = idle - _prevIdle;
+            ulong totalDiff = (kernel - _prevKernel) + (user - _prevUser);
+            _prevIdle = idle; _prevKernel = kernel; _prevUser = user;
+            double cpu = totalDiff > 0 ? Math.Clamp((1.0 - (double)idleDiff / totalDiff) * 100.0, 0, 100) : 0;
+            SysCpuPct.Text = $"{(int)Math.Round(cpu)}%";
+            SysCpuRing.StrokeDashArray = new DoubleCollection { (cpu / 100.0) * circ, circ };
+        }
+
+        var mem = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
+        if (GlobalMemoryStatusEx(ref mem))
+        {
+            SysRamPct.Text = $"{mem.dwMemoryLoad}%";
+            SysRamRing.StrokeDashArray = new DoubleCollection { (mem.dwMemoryLoad / 100.0) * circ, circ };
+        }
+
+        try
+        {
+            var cDrive = new DriveInfo("C");
+            if (cDrive.IsReady && cDrive.TotalSize > 0)
             {
-                Width = 6, Height = 6, Margin = new Thickness(0, 0, 3, 0),
-                Fill = i < _log.WaterCups ? BrushRes("MacBlueBrush") : new SolidColorBrush(System.Windows.Media.Color.FromArgb(45, 255, 255, 255))
+                double usedRatio = 1.0 - ((double)cDrive.AvailableFreeSpace / cDrive.TotalSize);
+                SysDiskPct.Text = $"{(int)Math.Round(usedRatio * 100)}%";
+                SysDiskRing.StrokeDashArray = new DoubleCollection { Math.Clamp(usedRatio, 0, 1) * circ, circ };
+            }
+        }
+        catch { }
+    }
+
+    private void RenderEvents()
+    {
+        UpcomingEventsStack.Children.Clear();
+        var events = _db.GetEvents();
+        var primary = BrushRes("TextPrimaryBrush");
+        var secondary = BrushRes("TextSecondaryBrush");
+
+        if (events.Count == 0)
+        {
+            UpcomingEventsStack.Children.Add(new TextBlock
+            {
+                Text = "No upcoming events. Click '+ Add' to schedule one.",
+                Foreground = secondary, FontSize = 12, Margin = new Thickness(0, 6, 0, 0)
             });
+            return;
+        }
+
+        foreach (var ev in events.Take(5))
+        {
+            var item = ev;
+            var row = new Grid { Margin = new Thickness(0, 0, 0, 9) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(56) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            System.Windows.Media.Brush dotBrush = BrushRes("AccentBrush");
+            try { dotBrush = new SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(item.ColorHex)); } catch { }
+
+            var dot = new Ellipse { Width = 8, Height = 8, Fill = dotBrush, Margin = new Thickness(0, 0, 9, 0), VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(dot, 0);
+
+            var date = new TextBlock { Text = item.DateLabel, Foreground = secondary, FontSize = 12, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(date, 1);
+
+            var title = new TextBlock { Text = item.Title, Foreground = primary, FontSize = 13, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(title, 2);
+
+            var del = new System.Windows.Controls.Button
+            {
+                Content = "×", Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0),
+                Foreground = secondary, FontSize = 12, Padding = new Thickness(6, 0, 0, 0), Cursor = System.Windows.Input.Cursors.Hand
+            };
+            del.Click += (_, _) => { _db.DeleteEvent(item.Id); RenderEvents(); };
+            Grid.SetColumn(del, 3);
+
+            row.Children.Add(dot); row.Children.Add(date); row.Children.Add(title); row.Children.Add(del);
+            UpcomingEventsStack.Children.Add(row);
         }
     }
 
-    private void RenderSleep()
+    private void ToggleAddEvent_Click(object sender, RoutedEventArgs e)
     {
-        SleepHoursText.Text = $"{_log.SleepHours:0.0}h";
-        var logs = _db.GetRecentLogs(7);
-        double avg = logs.Average(l => l.SleepHours);
-        SleepAvgText.Text = $"7d avg {avg:0.0}h";
+        AddEventBar.Visibility = AddEventBar.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        if (AddEventBar.Visibility == Visibility.Visible) AddEventBox.Focus();
+    }
 
-        SleepBarsGrid.Children.Clear();
-        for (int i = 0; i < logs.Count; i++)
+    private void AddEventBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && !string.IsNullOrWhiteSpace(AddEventBox.Text))
         {
-            bool isToday = i == logs.Count - 1;
-            double h = Math.Clamp(logs[i].SleepHours / 10.0, 0.14, 1.0) * 34;
-            SleepBarsGrid.Children.Add(new Border
+            var raw = AddEventBox.Text.Trim();
+            var parts = raw.Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
+            string dateLbl = DateTime.Today.AddDays(1).ToString("MMM dd");
+            string title = raw;
+            if (parts.Length >= 3 && parts[0].Length == 3 && int.TryParse(parts[1], out _))
             {
-                Width = 10, Height = h, CornerRadius = new CornerRadius(3.5),
-                VerticalAlignment = VerticalAlignment.Bottom,
-                Background = isToday ? BrushRes("AccentBrush") : new SolidColorBrush(System.Windows.Media.Color.FromArgb(65, 255, 255, 255)),
-                ToolTip = $"{logs[i].Date}: {logs[i].SleepHours:0.0}h"
+                dateLbl = $"{parts[0]} {parts[1]}";
+                title = parts[2];
+            }
+
+            var colors = new[] { "#A58BFF", "#69B9FF", "#FF7185", "#54DDA0", "#FFC66D" };
+            _db.SaveEvent(new CalendarEvent
+            {
+                DateLabel = dateLbl,
+                Title = title,
+                TimeLabel = "Scheduled",
+                ColorHex = colors[Random.Shared.Next(colors.Length)]
             });
+            AddEventBox.Text = string.Empty;
+            AddEventBar.Visibility = Visibility.Collapsed;
+            RenderEvents();
         }
     }
 
-    private void RenderMove()
+    private void UpdateMedia(Notch2027.Services.MediaState s)
     {
-        MoveMinText.Text = _log.MoveMinutes.ToString();
-        double pct = Math.Clamp(_log.MoveMinutes / 30.0, 0, 1);
-        double circ = 39.8;
-        MoveRing.StrokeDashArray = new DoubleCollection { pct * circ, circ };
+        TodayMediaTitle.Text = s.Title;
+        TodayMediaArtist.Text = s.Artist;
+        TodayPlayIcon.Data = (Geometry)FindResource(s.IsPlaying ? "IconPause" : "IconPlay");
+
+        if (s.Thumbnail != null)
+        {
+            TodayAlbumArt.Source = s.Thumbnail;
+            TodayAlbumArt.Visibility = Visibility.Visible;
+            TodayMediaFallback.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            TodayAlbumArt.Source = null;
+            TodayAlbumArt.Visibility = Visibility.Collapsed;
+            TodayMediaFallback.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void LoadQuickNote()
+    {
+        _loadingNote = true;
+        var existing = _db.GetNotes().FirstOrDefault(n => n.Id == TodayQuickNoteId);
+        TodayNotesBox.Text = existing?.Body ?? "Jot down your thoughts, ideas, or brain dump...";
+        TodayNoteStatus.Text = "Saved";
+        _loadingNote = false;
+    }
+
+    private void TodayNotesBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_loadingNote) return;
+        TodayNoteStatus.Text = "Saving...";
+        _noteAutosaveTimer.Stop();
+        _noteAutosaveTimer.Start();
+    }
+
+    private void SaveTodayNote_Click(object sender, RoutedEventArgs e)
+    {
+        _noteAutosaveTimer.Stop();
+        PersistTodayNote();
+        MacMotion.PulsePop(TodayNoteStatus);
+    }
+
+    private void PersistTodayNote()
+    {
+        _db.SaveNote(new NoteItem
+        {
+            Id = TodayQuickNoteId,
+            Title = "Today Quick Note",
+            Body = TodayNotesBox.Text,
+            UpdatedAt = DateTime.Now.ToString("MMM d, HH:mm")
+        });
+        TodayNoteStatus.Text = "Saved";
+    }
+
+    private void OpenFullNotes_Click(object sender, RoutedEventArgs e) => _onOpenNotes();
+
+    private void InsertBullet_Click(object sender, RoutedEventArgs e)
+    {
+        TodayNotesBox.Text += (string.IsNullOrEmpty(TodayNotesBox.Text) ? "" : "\n") + "• ";
+        TodayNotesBox.CaretIndex = TodayNotesBox.Text.Length;
+        TodayNotesBox.Focus();
+    }
+
+    private void InsertCheckbox_Click(object sender, RoutedEventArgs e)
+    {
+        TodayNotesBox.Text += (string.IsNullOrEmpty(TodayNotesBox.Text) ? "" : "\n") + "☐ ";
+        TodayNotesBox.CaretIndex = TodayNotesBox.Text.Length;
+        TodayNotesBox.Focus();
     }
 
     private void RenderHabits()
     {
         var habits = _db.GetHabits();
         int doneToday = habits.Count(h => h.CompletedDates.Contains(_today));
-        HabitsCounterText.Text = $"{doneToday}/{habits.Count} today";
+        HabitsCounterText.Text = $"{doneToday}/{habits.Count}";
         HabitsStack.Children.Clear();
+
+        var primary = BrushRes("TextPrimaryBrush");
+        var secondary = BrushRes("TextSecondaryBrush");
+        var success = BrushRes("SuccessBrush");
+        var coral = BrushRes("CoralBrush");
 
         foreach (var h in habits)
         {
-            bool isDone = h.CompletedDates.Contains(_today);
-            var row = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+            var item = h;
+            bool isDone = item.CompletedDates.Contains(_today);
+            var wrapper = new Border
+            {
+                BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(24, 255, 255, 255)),
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Padding = new Thickness(0, 9, 0, 9),
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+
+            var row = new Grid();
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var toggle = new System.Windows.Controls.Button { Content = isDone ? "●" : "○", Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = BrushRes(isDone ? "GoldBrush" : "TextSecondaryBrush"), FontSize = 16, Cursor = System.Windows.Input.Cursors.Hand, Margin = new Thickness(0, 0, 8, 0) };
-            toggle.Click += (_, _) =>
+            var circle = new Border
             {
-                if (h.CompletedDates.Contains(_today)) h.CompletedDates.Remove(_today);
-                else h.CompletedDates.Add(_today);
-                _db.SaveHabit(h);
-                RenderHabits();
+                Width = 18, Height = 18, CornerRadius = new CornerRadius(9),
+                BorderBrush = isDone ? success : new SolidColorBrush(System.Windows.Media.Color.FromArgb(120, 255, 255, 255)),
+                BorderThickness = new Thickness(1.5),
+                Background = isDone ? success : System.Windows.Media.Brushes.Transparent,
+                Margin = new Thickness(0, 0, 10, 0),
+                VerticalAlignment = VerticalAlignment.Center
             };
-            Grid.SetColumn(toggle, 0);
+            Grid.SetColumn(circle, 0);
 
-            var name = new TextBlock { Text = h.Name, Foreground = BrushRes("TextPrimaryBrush"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            var name = new TextBlock
+            {
+                Text = item.Name,
+                Foreground = isDone ? secondary : primary,
+                TextDecorations = isDone ? TextDecorations.Strikethrough : null,
+                FontSize = 12.5,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
             Grid.SetColumn(name, 1);
 
-            var dots = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            for (int d = 6; d >= 0; d--)
+            var badge = new TextBlock
             {
-                var dateKey = DateTime.Today.AddDays(-d).ToString("yyyy-MM-dd");
-                bool hit = h.CompletedDates.Contains(dateKey);
-                dots.Children.Add(new Ellipse
-                {
-                    Width = d == 0 ? 8 : 6, Height = d == 0 ? 8 : 6, Margin = new Thickness(2.5, 0, 0, 0),
-                    Fill = hit ? BrushRes("AccentBrush") : new SolidColorBrush(System.Windows.Media.Color.FromArgb(40, 255, 255, 255))
-                });
-            }
-            Grid.SetColumn(dots, 2);
-
-            row.Children.Add(toggle); row.Children.Add(name); row.Children.Add(dots);
-            HabitsStack.Children.Add(row);
-        }
-    }
-
-    private void RenderReading()
-    {
-        BookTitleText.Text = _log.ReadingBook;
-        PagesText.Text = _log.ReadingPages.ToString();
-        double pct = Math.Clamp(_log.ReadingPages / 20.0, 0, 1);
-        ReadingBarFill.Width = Math.Max(6, 175 * pct);
-    }
-
-    private void RenderCheckIn()
-    {
-        BuildRatingRow(MoodGrid, MoodLabels, _log.Mood, val => { _log.Mood = val; _db.SaveDailyLog(_log); RenderCheckIn(); });
-        BuildRatingRow(EnergyGrid, EnergyLabels, _log.Energy, val => { _log.Energy = val; _db.SaveDailyLog(_log); RenderCheckIn(); });
-    }
-
-    private void BuildRatingRow(UniformGrid grid, string[] labels, int selected, Action<int> onPick)
-    {
-        grid.Children.Clear();
-        for (int i = 1; i <= 5; i++)
-        {
-            int level = i;
-            bool active = level == selected;
-            var btn = new System.Windows.Controls.Button
-            {
-                Style = (Style)FindResource("PillButtonStyle"),
-                Content = labels[i - 1],
-                FontSize = 9.5,
-                Padding = new Thickness(2, 6, 2, 6),
-                Margin = new Thickness(1.5, 0, 1.5, 0),
-                Background = active ? BrushRes("NavActiveBackgroundBrush") : new SolidColorBrush(System.Windows.Media.Color.FromArgb(26, 255, 255, 255)),
-                Foreground = active ? BrushRes("GoldBrush") : BrushRes("TextSecondaryBrush")
-            };
-            btn.Click += (_, _) => onPick(level);
-            grid.Children.Add(btn);
-        }
-    }
-
-    private void RenderStreaks()
-    {
-        var streaks = _db.GetStreaks();
-        StreaksStack.Children.Clear();
-
-        foreach (var s in streaks)
-        {
-            var card = new Grid { Margin = new Thickness(0, 0, 0, 10) };
-            card.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
-            card.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            card.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            var num = new TextBlock { Text = s.CurrentDays.ToString(), Foreground = BrushRes("GoldBrush"), FontFamily = (System.Windows.Media.FontFamily)FindResource("MacFont"), FontSize = 22, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(num, 0);
-
-            var mid = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 8, 0) };
-            mid.Children.Add(new TextBlock { Text = s.Name, Foreground = BrushRes("TextPrimaryBrush"), FontSize = 11.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-            var barBg = new Border { Height = 4, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(35, 255, 255, 255)), Margin = new Thickness(0, 4, 0, 0) };
-            double pct = Math.Clamp((double)s.CurrentDays / Math.Max(1, s.GoalDays), 0, 1);
-            barBg.Child = new Border { HorizontalAlignment = System.Windows.HorizontalAlignment.Left, Width = Math.Max(4, 100 * pct), CornerRadius = new CornerRadius(2), Background = BrushRes("AccentBrush") };
-            mid.Children.Add(barBg);
-            Grid.SetColumn(mid, 1);
-
-            var slipBtn = new System.Windows.Controls.Button { Content = "Slipped", Style = (Style)FindResource("PillButtonStyle"), Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(30, 255, 255, 255)), FontSize = 10, Padding = new Thickness(8, 3, 8, 3), VerticalAlignment = VerticalAlignment.Center };
-            slipBtn.Click += (_, _) => { s.BestDays = Math.Max(s.BestDays, s.CurrentDays); s.StartDate = _today; _db.SaveStreak(s); RenderStreaks(); };
-            Grid.SetColumn(slipBtn, 2);
-
-            card.Children.Add(num); card.Children.Add(mid); card.Children.Add(slipBtn);
-            StreaksStack.Children.Add(card);
-        }
-    }
-
-    private void RenderOneLine()
-    {
-        OneLineBox.Text = _log.OneLine;
-        PastLinesStack.Children.Clear();
-        foreach (var (date, line) in _db.GetPastOneLines(6))
-        {
-            var shortDate = DateTime.TryParse(date, out var dt) ? dt.ToString("ddd dd") : date;
-            PastLinesStack.Children.Add(new TextBlock
-            {
-                Text = $"{shortDate}  {line}",
-                Foreground = BrushRes("TextSecondaryBrush"),
+                Text = isDone ? "Done ✓" : "Due · Today",
+                Foreground = isDone ? success : coral,
                 FontSize = 11,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 0, 0, 4)
-            });
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(8, 0, 0, 0)
+            };
+            Grid.SetColumn(badge, 2);
+
+            row.Children.Add(circle); row.Children.Add(name); row.Children.Add(badge);
+            wrapper.Child = row;
+            wrapper.MouseLeftButtonUp += (_, _) =>
+            {
+                if (item.CompletedDates.Contains(_today)) item.CompletedDates.Remove(_today);
+                else item.CompletedDates.Add(_today);
+                _db.SaveHabit(item);
+                RenderHabits();
+            };
+            HabitsStack.Children.Add(wrapper);
         }
     }
 
-    private void SortBrainDump_Click(object sender, RoutedEventArgs e) => SortBrainDump();
-    private void BrainDumpBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e) { if (e.Key == Key.Enter) SortBrainDump(); }
-    private void SortBrainDump()
-    {
-        var parsed = BrainDumpParser.Parse(BrainDumpBox.Text);
-        if (parsed.Count == 0) return;
-        foreach (var t in parsed) _db.SaveTask(t);
-        BrainDumpBox.Text = string.Empty;
-        RenderTasks();
-    }
-
-    private void ChipExample_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is System.Windows.Controls.Button btn && btn.Content is string text)
-            BrainDumpBox.Text = string.IsNullOrWhiteSpace(BrainDumpBox.Text) ? text : $"{BrainDumpBox.Text}, {text}";
-    }
+    // Quick Action Handlers
+    private void QaNewNote_Click(object sender, RoutedEventArgs e) => TodayNotesBox.Focus();
+    private void QaFocus_Click(object sender, RoutedEventArgs e) { _focus.ToggleStartPause(); MacMotion.PulsePop(TodayFocusText); }
+    private void QaTodo_Click(object sender, RoutedEventArgs e) => NewTaskBox.Focus();
+    private void QaTimer_Click(object sender, RoutedEventArgs e) { _focus.SetPreset(25, "FOCUS"); _focus.ToggleStartPause(); }
+    private void QaSearch_Click(object sender, RoutedEventArgs e) => OpenAppsService.SendWinKeyCombo(0x53); // Win+S Search
 
     private void AddTask_Click(object sender, RoutedEventArgs e) => AddSingleTask();
     private void NewTaskBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e) { if (e.Key == Key.Enter) AddSingleTask(); }
@@ -322,27 +498,16 @@ public partial class TodayBentoView : System.Windows.Controls.UserControl
         RenderTasks();
     }
 
-    private void WaterPlus_Click(object sender, RoutedEventArgs e) { _log.WaterCups = Math.Min(16, _log.WaterCups + 1); _db.SaveDailyLog(_log); RenderWater(); }
-    private void WaterMinus_Click(object sender, RoutedEventArgs e) { _log.WaterCups = Math.Max(0, _log.WaterCups - 1); _db.SaveDailyLog(_log); RenderWater(); }
-    private void SleepPlus_Click(object sender, RoutedEventArgs e) { _log.SleepHours = Math.Min(14, _log.SleepHours + 0.5); _db.SaveDailyLog(_log); RenderSleep(); }
-    private void SleepMinus_Click(object sender, RoutedEventArgs e) { _log.SleepHours = Math.Max(0, _log.SleepHours - 0.5); _db.SaveDailyLog(_log); RenderSleep(); }
-    private void MoveAdd10_Click(object sender, RoutedEventArgs e) { _log.MoveMinutes += 10; _db.SaveDailyLog(_log); RenderMove(); }
-    private void MoveAdd5_Click(object sender, RoutedEventArgs e) { _log.MoveMinutes += 5; _db.SaveDailyLog(_log); RenderMove(); }
-    private void MoveSub5_Click(object sender, RoutedEventArgs e) { _log.MoveMinutes = Math.Max(0, _log.MoveMinutes - 5); _db.SaveDailyLog(_log); RenderMove(); }
-    private void MoveSub10_Click(object sender, RoutedEventArgs e) { _log.MoveMinutes = Math.Max(0, _log.MoveMinutes - 10); _db.SaveDailyLog(_log); RenderMove(); }
-    private void ReadAdd5_Click(object sender, RoutedEventArgs e) { _log.ReadingPages += 5; _db.SaveDailyLog(_log); RenderReading(); }
-    private void ReadAdd1_Click(object sender, RoutedEventArgs e) { _log.ReadingPages += 1; _db.SaveDailyLog(_log); RenderReading(); }
-    private void ReadSub1_Click(object sender, RoutedEventArgs e) { _log.ReadingPages = Math.Max(0, _log.ReadingPages - 1); _db.SaveDailyLog(_log); RenderReading(); }
+    private void WaterGlass_Click(object sender, MouseButtonEventArgs e) => WaterPlus_Click(sender, e);
+    private void WaterPlus_Click(object sender, RoutedEventArgs e) { _log.WaterCups = Math.Min(16, _log.WaterCups + 1); _db.SaveDailyLog(_log); RenderWater(); MacMotion.PulsePop(WaterMlText); }
+    private void WaterMinus_Click(object sender, RoutedEventArgs e) { _log.WaterCups = Math.Max(0, _log.WaterCups - 1); _db.SaveDailyLog(_log); RenderWater(); MacMotion.PulsePop(WaterMlText); }
 
-    private void OneLineBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter)
-        {
-            _log.OneLine = OneLineBox.Text.Trim();
-            _db.SaveDailyLog(_log);
-            RenderOneLine();
-        }
-    }
+    private void TodayFocusToggle_Click(object sender, RoutedEventArgs e) { _focus.ToggleStartPause(); MacMotion.PulsePop(TodayFocusPlayBtn); }
+    private void TodayFocusReset_Click(object sender, RoutedEventArgs e) => _focus.Reset();
+
+    private async void TodayPlayPause_Click(object sender, RoutedEventArgs e) => await _media.TogglePlayPauseAsync();
+    private async void TodayPrev_Click(object sender, RoutedEventArgs e) => await _media.PreviousAsync();
+    private async void TodayNext_Click(object sender, RoutedEventArgs e) => await _media.NextAsync();
 
     private System.Windows.Media.Brush BrushRes(string key) => (System.Windows.Media.Brush)FindResource(key);
 }

@@ -74,8 +74,66 @@ public class PlannerDbService
                 Body TEXT NOT NULL,
                 UpdatedAt TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS Events (
+                Id TEXT PRIMARY KEY,
+                DateLabel TEXT NOT NULL,
+                Title TEXT NOT NULL,
+                TimeLabel TEXT NOT NULL,
+                ColorHex TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS FocusSessions (
+                Id TEXT PRIMARY KEY,
+                Date TEXT NOT NULL,
+                Minutes INTEGER NOT NULL,
+                Mode TEXT NOT NULL
+            );
             """;
         cmd.ExecuteNonQuery();
+        SeedEventsAndWeekTasksIfNeeded();
+    }
+
+    private void SeedEventsAndWeekTasksIfNeeded()
+    {
+        using var conn = Open();
+
+        using (var checkEv = conn.CreateCommand())
+        {
+            checkEv.CommandText = "SELECT COUNT(*) FROM Events";
+            if (Convert.ToInt32(checkEv.ExecuteScalar()) == 0)
+            {
+                SaveEvent(new CalendarEvent { DateLabel = "Dec 21", Title = "Project Milestone", TimeLabel = "11:59 PM", ColorHex = "#A58BFF" });
+                SaveEvent(new CalendarEvent { DateLabel = "Dec 24", Title = "Christmas Eve", TimeLabel = "All day", ColorHex = "#69B9FF" });
+                SaveEvent(new CalendarEvent { DateLabel = "Dec 25", Title = "Christmas Day", TimeLabel = "All day", ColorHex = "#FF7185" });
+            }
+        }
+
+        // Ensure multi-day week tasks exist so Week day cards feel alive on first launch
+        using (var checkTasks = conn.CreateCommand())
+        {
+            checkTasks.CommandText = "SELECT COUNT(DISTINCT Date) FROM PlanTasks";
+            if (Convert.ToInt32(checkTasks.ExecuteScalar()) <= 1)
+            {
+                var today = DateTime.Today;
+                var templates = new (int Offset, (string Title, bool Done)[] Items)[]
+                {
+                    (-6, new[] { ("Hydrate 2L", true), ("Deep work block", true), ("Workout (gym)", false), ("Read 20 pages", true) }),
+                    (-5, new[] { ("Clean desk", true), ("Coding practice", true), ("Evening walk", true), ("Plan next day", true) }),
+                    (-4, new[] { ("Review notes", true), ("Gym session", true), ("Ship UI polish", true), ("Read before bed", false) }),
+                    (-3, new[] { ("Study algorithms", true), ("Project sprint", false), ("Walk 6k steps", true), ("Journal entry", true) }),
+                    (-2, new[] { ("System design review", true), ("Gym workout", true), ("Build feature", true), ("Cook healthy meal", true) }),
+                    (-1, new[] { ("Weekly review", true), ("UI refinements", true), ("Read 20 pages", true), ("Rest & recharge", false) })
+                };
+
+                foreach (var (offset, items) in templates)
+                {
+                    var d = today.AddDays(offset).ToString("yyyy-MM-dd");
+                    foreach (var (title, done) in items)
+                    {
+                        SaveTask(new PlanTask { Date = d, TimeSlot = "Anytime", Title = title, IsDone = done });
+                    }
+                }
+            }
+        }
     }
 
     private void SeedDefaultsIfEmpty()
@@ -444,5 +502,95 @@ public class PlannerDbService
         cmd.CommandText = "DELETE FROM Notes WHERE Id = $id";
         cmd.Parameters.AddWithValue("$id", id);
         cmd.ExecuteNonQuery();
+    }
+
+    public List<CalendarEvent> GetEvents()
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT Id, DateLabel, Title, TimeLabel, ColorHex FROM Events";
+        using var r = cmd.ExecuteReader();
+        var list = new List<CalendarEvent>();
+        while (r.Read())
+        {
+            list.Add(new CalendarEvent
+            {
+                Id = r.GetString(0),
+                DateLabel = r.GetString(1),
+                Title = r.GetString(2),
+                TimeLabel = r.GetString(3),
+                ColorHex = r.GetString(4)
+            });
+        }
+        return list;
+    }
+
+    public void SaveEvent(CalendarEvent ev)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO Events (Id, DateLabel, Title, TimeLabel, ColorHex) VALUES ($id, $d, $t, $tm, $c)
+            ON CONFLICT(Id) DO UPDATE SET DateLabel=$d, Title=$t, TimeLabel=$tm, ColorHex=$c
+            """;
+        cmd.Parameters.AddWithValue("$id", ev.Id);
+        cmd.Parameters.AddWithValue("$d", ev.DateLabel);
+        cmd.Parameters.AddWithValue("$t", ev.Title);
+        cmd.Parameters.AddWithValue("$tm", ev.TimeLabel);
+        cmd.Parameters.AddWithValue("$c", ev.ColorHex);
+        cmd.ExecuteNonQuery();
+    }
+
+    public void DeleteEvent(string id)
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "DELETE FROM Events WHERE Id = $id";
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+    }
+
+    public void LogFocusSession(int minutes, string mode)
+    {
+        if (minutes <= 0) return;
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "INSERT INTO FocusSessions (Id, Date, Minutes, Mode) VALUES ($id, $d, $m, $mo)";
+        cmd.Parameters.AddWithValue("$id", Guid.NewGuid().ToString("N"));
+        cmd.Parameters.AddWithValue("$d", DateTime.Today.ToString("yyyy-MM-dd"));
+        cmd.Parameters.AddWithValue("$m", minutes);
+        cmd.Parameters.AddWithValue("$mo", mode);
+        cmd.ExecuteNonQuery();
+    }
+
+    public int GetWeeklyFocusMinutes()
+    {
+        var cutoff = DateTime.Today.AddDays(-6).ToString("yyyy-MM-dd");
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT COALESCE(SUM(Minutes), 0) FROM FocusSessions WHERE Date >= $c";
+        cmd.Parameters.AddWithValue("$c", cutoff);
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    public List<PlanTask> GetAllTasks()
+    {
+        using var conn = Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT Id, Date, TimeSlot, Title, IsDone FROM PlanTasks ORDER BY Date DESC";
+        using var r = cmd.ExecuteReader();
+        var list = new List<PlanTask>();
+        while (r.Read())
+        {
+            list.Add(new PlanTask
+            {
+                Id = r.GetString(0),
+                Date = r.GetString(1),
+                TimeSlot = r.GetString(2),
+                Title = r.GetString(3),
+                IsDone = r.GetInt32(4) == 1
+            });
+        }
+        return list;
     }
 }

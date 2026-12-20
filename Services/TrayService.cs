@@ -13,6 +13,7 @@ public class TrayService : IDisposable
     public event Action? TogglePlannerRequested;
     public event Action? SwitchThemeRequested;
     public event Action? OpenSettingsRequested;
+    public event Action? RestoreTaskbarRequested;
     public event Action? ExitRequested;
 
     public TrayService()
@@ -24,6 +25,7 @@ public class TrayService : IDisposable
         menu.Items.Add("Show / Hide Notch", null, (_, _) => ToggleNotchRequested?.Invoke());
         menu.Items.Add("Switch Theme (Reel Dark / Liquid Glass)", null, (_, _) => SwitchThemeRequested?.Invoke());
         menu.Items.Add("Settings & Features", null, (_, _) => OpenSettingsRequested?.Invoke());
+        menu.Items.Add("Restore Windows Taskbar", null, (_, _) => RestoreTaskbarRequested?.Invoke());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Exit Notch2027", null, (_, _) => ExitRequested?.Invoke());
 

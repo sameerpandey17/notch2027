@@ -1,98 +1,213 @@
 <Window x:Class="Notch2027.DesktopWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctl="clr-namespace:Notch2027.Controls"
         Title="Notch2027 Desktop Layer"
         WindowStyle="None"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
-        Background="#090B11">
+        Background="#0B1222"
+        PreviewKeyDown="DesktopWindow_PreviewKeyDown">
 
     <Grid>
-        <!-- Layer 1: Live Video Wallpaper (HW-decoded, auto-pauses when covered) -->
-        <MediaElement x:Name="WallpaperVideo"
-                      LoadedBehavior="Manual"
-                      UnloadedBehavior="Manual"
-                      Stretch="UniformToFill"
-                      IsMuted="True"
-                      Visibility="Collapsed"
-                      MediaEnded="WallpaperVideo_MediaEnded"/>
+        <!-- Layer 1: Live Video or Image Wallpaper (GPU-accelerated optional subtle blur for Frosted Grain) -->
+        <Grid x:Name="WallpaperContainer">
+            <Grid.Effect>
+                <BlurEffect x:Name="WallpaperBlurEffect" Radius="0" KernelType="Gaussian"/>
+            </Grid.Effect>
+            <MediaElement x:Name="WallpaperVideo"
+                          LoadedBehavior="Manual"
+                          UnloadedBehavior="Manual"
+                          Stretch="UniformToFill"
+                          IsMuted="True"
+                          Visibility="Collapsed"
+                          MediaEnded="WallpaperVideo_MediaEnded"/>
+            <Image x:Name="WallpaperImage"
+                   Stretch="UniformToFill"
+                   Visibility="Collapsed"/>
+        </Grid>
 
-        <!-- Layer 2: Ultra-transparent top/bottom feather vignette (keeps wallpaper vivid!) -->
-        <Border IsHitTestVisible="False">
-            <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                    <GradientStop Color="#44080A10" Offset="0"/>
-                    <GradientStop Color="#0D080A10" Offset="0.22"/>
-                    <GradientStop Color="#08080A10" Offset="0.78"/>
-                    <GradientStop Color="#3A080A10" Offset="1"/>
-                </LinearGradientBrush>
-            </Border.Background>
-        </Border>
+        <!-- Layer 2: Customizable Wallpaper Dimmer Scrim -->
+        <Border x:Name="WallpaperDimmer" Background="#36090D18" IsHitTestVisible="False"/>
 
-        <!-- Layer 3: macOS 2027 Workspace -->
-        <Grid Margin="34,50,34,74">
+        <!-- Layer 3: Subtle Procedural Film-Grain Atmosphere Overlay (Frosted Grain preset) -->
+        <Border Background="{DynamicResource GrainOverlayBrush}" IsHitTestVisible="False"/>
+
+        <!-- Layer 4: Main Personal OS Shell (Brand-free Top Bar + Collapsible Left Sidebar + Active View) -->
+        <Grid Margin="22,48,26,72">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="14"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <!-- True-Centered macOS Toolbar Header (overlaid grid so center navbar is 100% dead-center!) -->
+            <!-- Brand-Free Top Bar (No NOTCH 2027 logo!) -->
             <Grid Grid.Row="0">
-                <!-- Left Brand -->
-                <StackPanel HorizontalAlignment="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Path Data="{StaticResource IconSparkle}" Style="{StaticResource MacIconStyle}"
-                          Width="14" Height="14" Stroke="{DynamicResource AccentBrush}" Margin="0,0,8,0"/>
-                    <TextBlock Text="NOTCH 2027" Foreground="{DynamicResource GoldBrush}"
-                               FontFamily="{StaticResource MacFont}"
-                               FontSize="13.5" FontWeight="Bold" VerticalAlignment="Center"/>
-                </StackPanel>
+                <!-- Left: Sidebar Toggle Pill -->
+                <Button x:Name="SidebarToggleBtn" HorizontalAlignment="Left" VerticalAlignment="Center"
+                        Style="{StaticResource PillButtonStyle}" Background="#55121B2E"
+                        BorderBrush="#36FFFFFF" BorderThickness="1" Padding="10,6"
+                        Click="SidebarToggle_Click" ToolTip="Toggle Left Sidebar">
+                    <Path Data="{StaticResource IconList}" Style="{StaticResource MacIconStyle}" Width="14" Height="14" Stroke="#FFFFFF"/>
+                </Button>
 
-                <!-- Pixel-Perfect Centered macOS Segmented Control -->
+                <!-- Pixel-Perfect Centered Segmented Navigation Pill -->
                 <Border HorizontalAlignment="Center"
-                        Background="#66141720"
+                        Background="{DynamicResource NavBackgroundBrush}"
                         BorderBrush="{DynamicResource CardBorderBrush}"
-                        BorderThickness="1" CornerRadius="14" Padding="4,3">
+                        BorderThickness="1" CornerRadius="16" Padding="5,4">
                     <StackPanel Orientation="Horizontal">
                         <Button x:Name="TabCleanBtn" Content="Clean" Style="{StaticResource PillButtonStyle}"
-                                Padding="15,5" Margin="0,0,2,0" Click="TabClean_Click"/>
+                                FontSize="12.5" Padding="16,5" Margin="0,0,2,0" Click="TabClean_Click"/>
                         <Button x:Name="TabTodayBtn" Content="Today" Style="{StaticResource PillButtonStyle}"
-                                Padding="15,5" Margin="0,0,2,0" Click="TabToday_Click"/>
+                                FontSize="12.5" Padding="16,5" Margin="0,0,2,0" Click="TabToday_Click"/>
                         <Button x:Name="TabWeekBtn" Content="Week" Style="{StaticResource PillButtonStyle}"
-                                Padding="15,5" Margin="0,0,2,0" Click="TabWeek_Click"/>
+                                FontSize="12.5" Padding="16,5" Margin="0,0,2,0" Click="TabWeek_Click"/>
                         <Button x:Name="Tab2027Btn" Content="2027 Map" Style="{StaticResource PillButtonStyle}"
-                                Padding="15,5" Margin="0,0,2,0" Click="Tab2027_Click"/>
+                                FontSize="12.5" Padding="16,5" Margin="0,0,2,0" Click="Tab2027_Click"/>
                         <Button x:Name="TabNotesBtn" Content="Notes" Style="{StaticResource PillButtonStyle}"
-                                Padding="15,5" Click="TabNotes_Click"/>
+                                FontSize="12.5" Padding="16,5" Click="TabNotes_Click"/>
                     </StackPanel>
                 </Border>
 
-                <!-- Right Toolbar Actions -->
+                <!-- Right Controls: Search (Ctrl+K), Reset Grid, Wallpaper & Style, Bring Front -->
                 <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource PillButtonStyle}"
+                            Background="#55121B2E" BorderBrush="#36FFFFFF" BorderThickness="1"
+                            Margin="0,0,8,0" Padding="12,6" Click="OpenSearch_Click"
+                            ToolTip="Search tasks, notes, events &amp; commands (Ctrl+K)">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconSearch}" Style="{StaticResource MacIconStyle}" Width="13" Height="13" Stroke="#FFFFFF" Margin="0,0,7,0"/>
+                            <TextBlock Text="Search" Foreground="#FFFFFF" FontSize="12" VerticalAlignment="Center"/>
+                            <TextBlock Text="Ctrl+K" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10" Margin="8,1,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
                     <Button x:Name="ResetLayoutBtn" Style="{StaticResource PillButtonStyle}"
-                            Background="#32181B24" Margin="0,0,8,0" Click="ResetLayoutBtn_Click"
+                            Background="#55121B2E" BorderBrush="#36FFFFFF" BorderThickness="1"
+                            Margin="0,0,8,0" Padding="10,6" Click="ResetLayoutBtn_Click"
                             ToolTip="Reset bento grid proportions">
+                        <Path Data="{StaticResource IconReset}" Style="{StaticResource MacIconStyle}" Width="13" Height="13" Stroke="#FFFFFF"/>
+                    </Button>
+
+                    <Button x:Name="StylePopoverBtn" Style="{StaticResource PillButtonStyle}"
+                            Background="#55121B2E" BorderBrush="#36FFFFFF" BorderThickness="1"
+                            Margin="0,0,8,0" Padding="12,6" Click="ToggleStylePopover_Click"
+                            ToolTip="Wallpaper, Glass Preset &amp; Brightness">
                         <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconReset}" Style="{StaticResource MacIconStyle}" Width="12" Height="12" Margin="0,0,6,0"/>
-                            <TextBlock Text="Reset Grid" FontSize="11.5" VerticalAlignment="Center"/>
+                            <Path Data="{StaticResource IconVideo}" Style="{StaticResource MacIconStyle}" Width="13" Height="13" Stroke="#FFFFFF" Margin="0,0,6,0"/>
+                            <TextBlock Text="Style &amp; Wallpaper" Foreground="#FFFFFF" FontSize="12" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button x:Name="PickVideoBtn" Style="{StaticResource PillButtonStyle}"
-                            Background="#32181B24" Margin="0,0,8,0" Click="PickVideoBtn_Click"
-                            ToolTip="Choose an MP4/WebM live wallpaper (Right-click to clear)">
-                        <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource IconVideo}" Style="{StaticResource MacIconStyle}" Width="12" Height="12" Margin="0,0,6,0"/>
-                            <TextBlock Text="Wallpaper" FontSize="11.5" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
+
                     <Button x:Name="ModeToggleBtn" Style="{StaticResource AccentButtonStyle}"
-                            FontSize="11.5" Click="ModeToggleBtn_Click"
+                            FontSize="12" Padding="14,6" Click="ModeToggleBtn_Click"
                             Content="Bring Front (Win+Alt+D)"/>
                 </StackPanel>
             </Grid>
 
-            <!-- Active Planner View Host -->
-            <ContentControl x:Name="PlannerHost" Grid.Row="2"/>
+            <!-- Workspace Body: Collapsible Left Vertical Sidebar + Active View -->
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Compact Left Vertical Glass Sidebar (from Reference SS 3!) -->
+                <Border x:Name="LeftSidebar" Grid.Column="0"
+                        Style="{StaticResource GlassCardStyle}"
+                        Width="68" Padding="6,12" Margin="0,0,14,0"
+                        VerticalAlignment="Center" CornerRadius="22">
+                    <StackPanel>
+                        <Button x:Name="SideTodayBtn" Style="{StaticResource PillButtonStyle}" Padding="4,10" Margin="0,0,0,4" Click="TabToday_Click" ToolTip="Today Dashboard">
+                            <StackPanel HorizontalAlignment="Center">
+                                <Path Data="{StaticResource IconDesktop}" Style="{StaticResource MacIconStyle}" Width="17" Height="17" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                                <TextBlock Text="Home" FontSize="10" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SideCleanBtn" Style="{StaticResource PillButtonStyle}" Padding="4,10" Margin="0,0,0,4" Click="TabClean_Click" ToolTip="Clean Minimal Desktop">
+                            <StackPanel HorizontalAlignment="Center">
+                                <Path Data="{StaticResource IconSparkle}" Style="{StaticResource MacIconStyle}" Width="17" Height="17" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                                <TextBlock Text="Clean" FontSize="10" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SideWeekBtn" Style="{StaticResource PillButtonStyle}" Padding="4,10" Margin="0,0,0,4" Click="TabWeek_Click" ToolTip="Weekly Momentum">
+                            <StackPanel HorizontalAlignment="Center">
+                                <Path Data="{StaticResource IconCalendar}" Style="{StaticResource MacIconStyle}" Width="17" Height="17" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                                <TextBlock Text="Week" FontSize="10" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="Side2027Btn" Style="{StaticResource PillButtonStyle}" Padding="4,10" Margin="0,0,0,4" Click="Tab2027_Click" ToolTip="2027 Vision &amp; Mind Maps">
+                            <StackPanel HorizontalAlignment="Center">
+                                <Path Data="{StaticResource IconFocus}" Style="{StaticResource MacIconStyle}" Width="17" Height="17" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                                <TextBlock Text="2027" FontSize="10" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SideNotesBtn" Style="{StaticResource PillButtonStyle}" Padding="4,10" Margin="0,0,0,4" Click="TabNotes_Click" ToolTip="Personal Notes">
+                            <StackPanel HorizontalAlignment="Center">
+                                <Path Data="{StaticResource IconPen}" Style="{StaticResource MacIconStyle}" Width="17" Height="17" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                                <TextBlock Text="Notes" FontSize="10" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Border Height="1" Background="#24FFFFFF" Margin="8,6"/>
+                        <Button Style="{StaticResource PillButtonStyle}" Padding="4,10" Click="ToggleStylePopover_Click" ToolTip="Glass Style &amp; Wallpaper">
+                            <StackPanel HorizontalAlignment="Center">
+                                <Path Data="{StaticResource IconGear}" Style="{StaticResource MacIconStyle}" Width="17" Height="17" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                                <TextBlock Text="Style" FontSize="10" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- Active View Host -->
+                <ContentControl x:Name="PlannerHost" Grid.Column="1"/>
+            </Grid>
         </Grid>
+
+        <!-- Layer 5: Style & Wallpaper Customization Popover -->
+        <Border x:Name="StylePopover" Visibility="Collapsed"
+                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,92,26,0"
+                Width="310" Style="{StaticResource GlassCardStyle}"
+                Background="#EB131D33" BorderBrush="#58FFFFFF" CornerRadius="22" Padding="18">
+            <StackPanel>
+                <Grid Margin="0,0,0,12">
+                    <TextBlock Text="Style &amp; Wallpaper" Foreground="#FFFFFF" FontSize="15" FontWeight="SemiBold"/>
+                    <Button Content="×" Style="{StaticResource PillButtonStyle}" Padding="6,1" FontSize="15"
+                            HorizontalAlignment="Right" Click="CloseStylePopover_Click"/>
+                </Grid>
+
+                <TextBlock Text="Glass Preset" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5" Margin="0,0,0,6"/>
+                <UniformGrid Columns="3" Margin="0,0,0,14">
+                    <Button x:Name="PresetGrainBtn" Content="Frosted Grain" Style="{StaticResource PillButtonStyle}" FontSize="11" Padding="4,7" Margin="0,0,4,0" Click="PresetGrain_Click"/>
+                    <Button x:Name="PresetLiquidBtn" Content="Liquid Glass" Style="{StaticResource PillButtonStyle}" FontSize="11" Padding="4,7" Margin="2,0,2,0" Click="PresetLiquid_Click"/>
+                    <Button x:Name="PresetDarkBtn" Content="Dark Smoked" Style="{StaticResource PillButtonStyle}" FontSize="11" Padding="4,7" Margin="4,0,0,0" Click="PresetDark_Click"/>
+                </UniformGrid>
+
+                <Grid Margin="0,0,0,4">
+                    <TextBlock Text="Wallpaper Dimmer" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
+                    <TextBlock x:Name="DimmerValText" Text="22%" HorizontalAlignment="Right" Foreground="#FFFFFF" FontSize="11.5" FontWeight="SemiBold"/>
+                </Grid>
+                <Slider x:Name="DimmerSlider" Minimum="0" Maximum="75" Margin="0,0,0,12" ValueChanged="DimmerSlider_ValueChanged"/>
+
+                <Grid Margin="0,0,0,4">
+                    <TextBlock Text="Frosted Backdrop Blur" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
+                    <TextBlock x:Name="BlurValText" Text="10" HorizontalAlignment="Right" Foreground="#FFFFFF" FontSize="11.5" FontWeight="SemiBold"/>
+                </Grid>
+                <Slider x:Name="BlurSlider" Minimum="0" Maximum="24" Margin="0,0,0,14" ValueChanged="BlurSlider_ValueChanged"/>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Content="Choose Video / Image" Style="{StaticResource AccentButtonStyle}" FontSize="12" Padding="12,7" Click="PickVideoBtn_Click"/>
+                    <Button Grid.Column="2" Content="Clear" Style="{StaticResource PillButtonStyle}" Background="#24FFFFFF" FontSize="12" Padding="12,7" Click="ClearWallpaperBtn_Click"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Layer 6: Global Ctrl+K Command & Search Palette -->
+        <ctl:CommandSearchOverlay x:Name="SearchOverlay"/>
     </Grid>
 </Window>

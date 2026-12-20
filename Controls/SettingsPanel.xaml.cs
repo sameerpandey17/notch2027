@@ -54,6 +54,7 @@ public partial class SettingsPanel : System.Windows.Controls.UserControl
     {
         DesktopLayerCheck.IsChecked = _settings.Current.ShowDesktopLayer;
         BottomDockCheck.IsChecked = _settings.Current.ShowBottomDock;
+        HideTaskbarCheck.IsChecked = _settings.Current.HideWindowsTaskbar;
         AutoPauseCheck.IsChecked = _settings.Current.AutoPauseWallpaper;
         AutoHidePillCheck.IsChecked = _settings.Current.AutoHideNotchPill;
         GameModeCheck.IsChecked = _settings.Current.GameModeAutoHide;
@@ -62,12 +63,21 @@ public partial class SettingsPanel : System.Windows.Controls.UserControl
         var activeBg = (System.Windows.Media.Brush)FindResource("NavActiveBackgroundBrush");
         var normalBg = (System.Windows.Media.Brush)FindResource("HoverBackgroundBrush");
 
+        FrostedGrainBtn.Background = _settings.Current.Theme == AppTheme.FrostedGrain ? activeBg : normalBg;
         ReelDarkBtn.Background = _settings.Current.Theme == AppTheme.ReelDark ? activeBg : normalBg;
         LiquidGlassBtn.Background = _settings.Current.Theme == AppTheme.LiquidGlass ? activeBg : normalBg;
 
         using var proc = Process.GetCurrentProcess();
         var mb = proc.PrivateMemorySize64 / (1024.0 * 1024.0);
         RamText.Text = $"{mb:F1} MB";
+    }
+
+    private void FrostedGrainBtn_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.Current.Theme = AppTheme.FrostedGrain;
+        ThemeService.ApplyTheme(AppTheme.FrostedGrain);
+        _settings.Save();
+        SyncUI();
     }
 
     private void ReelDarkBtn_Click(object sender, RoutedEventArgs e)
@@ -95,6 +105,12 @@ public partial class SettingsPanel : System.Windows.Controls.UserControl
     private void BottomDockCheck_Click(object sender, RoutedEventArgs e)
     {
         _settings.Current.ShowBottomDock = BottomDockCheck.IsChecked == true;
+        _settings.Save();
+    }
+
+    private void HideTaskbarCheck_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.Current.HideWindowsTaskbar = HideTaskbarCheck.IsChecked == true;
         _settings.Save();
     }
 

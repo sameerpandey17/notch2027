@@ -12,20 +12,23 @@ public static class ThemeService
 
         var themeUri = theme switch
         {
+            AppTheme.FrostedGrain => new Uri("Themes/FrostedGrain.xaml", UriKind.Relative),
             AppTheme.LiquidGlass => new Uri("Themes/LiquidGlass.xaml", UriKind.Relative),
             _ => new Uri("Themes/ReelDark.xaml", UriKind.Relative)
         };
 
         var merged = app.Resources.MergedDictionaries;
-        // Replace index 0 (the active theme dictionary) while preserving SharedStyles
         var newDict = new ResourceDictionary { Source = themeUri };
-        if (merged.Count > 0)
+        if (merged.Count > 0) merged[0] = newDict;
+        else merged.Add(newDict);
+
+        // Update procedural grain opacity per style preset
+        double grainOpacity = theme switch
         {
-            merged[0] = newDict;
-        }
-        else
-        {
-            merged.Add(newDict);
-        }
+            AppTheme.FrostedGrain => 0.085,
+            AppTheme.LiquidGlass => 0.035,
+            _ => 0.02
+        };
+        app.Resources["GrainOverlayBrush"] = GrainBrushFactory.CreateGrainBrush(grainOpacity);
     }
 }

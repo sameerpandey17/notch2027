@@ -14,17 +14,14 @@
                 <StackPanel>
                     <TextBlock Text="APPEARANCE &amp; SYSTEM" Style="{StaticResource MicroLabelStyle}" Margin="0,0,0,7"/>
 
-                    <Grid Margin="0,0,0,8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="6"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Button x:Name="ReelDarkBtn" Grid.Column="0" Content="Reel Dark"
-                                Style="{StaticResource PillButtonStyle}" Click="ReelDarkBtn_Click"/>
-                        <Button x:Name="LiquidGlassBtn" Grid.Column="2" Content="Liquid Glass"
+                    <UniformGrid Columns="3" Margin="0,0,0,8">
+                        <Button x:Name="FrostedGrainBtn" Content="Grain" FontSize="10.5" Padding="4,5" Margin="0,0,3,0"
+                                Style="{StaticResource PillButtonStyle}" Click="FrostedGrainBtn_Click"/>
+                        <Button x:Name="LiquidGlassBtn" Content="Liquid" FontSize="10.5" Padding="4,5" Margin="2,0,2,0"
                                 Style="{StaticResource PillButtonStyle}" Click="LiquidGlassBtn_Click"/>
-                    </Grid>
+                        <Button x:Name="ReelDarkBtn" Content="Dark" FontSize="10.5" Padding="4,5" Margin="3,0,0,0"
+                                Style="{StaticResource PillButtonStyle}" Click="ReelDarkBtn_Click"/>
+                    </UniformGrid>
 
                     <CheckBox x:Name="DesktopLayerCheck" Content="Desktop 2027 Layer"
                               Style="{StaticResource ToggleSwitchStyle}" FontSize="11"
@@ -33,6 +30,10 @@
                     <CheckBox x:Name="BottomDockCheck" Content="Floating Bottom Dock"
                               Style="{StaticResource ToggleSwitchStyle}" FontSize="11"
                               Margin="0,0,0,5" Click="BottomDockCheck_Click"/>
+
+                    <CheckBox x:Name="HideTaskbarCheck" Content="Hide Windows Taskbar"
+                              Style="{StaticResource ToggleSwitchStyle}" FontSize="11"
+                              Margin="0,0,0,5" Click="HideTaskbarCheck_Click"/>
 
                     <CheckBox x:Name="AutoPauseCheck" Content="Auto-pause live wallpaper"
                               Style="{StaticResource ToggleSwitchStyle}" FontSize="11"

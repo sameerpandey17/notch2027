@@ -15,18 +15,20 @@ public partial class DockWindow : Window
     private readonly SettingsService _settings;
     private readonly DispatcherTimer _refreshTimer;
     private bool _hiddenByFullscreen;
+    private string _lastAppsSignature = string.Empty;
 
     public DockWindow(SettingsService settings)
     {
         InitializeComponent();
         _settings = settings;
 
-        _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1400) };
+        _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1200) };
         _refreshTimer.Tick += (_, _) => RefreshDock();
 
         SourceInitialized += (_, _) =>
         {
             Win32Helper.MakeToolWindow(this);
+            Win32Helper.EnableWin11Acrylic(this);
             PositionBottomCenter();
         };
 
@@ -41,8 +43,8 @@ public partial class DockWindow : Window
     {
         double screenW = SystemParameters.PrimaryScreenWidth;
         double screenH = SystemParameters.PrimaryScreenHeight;
-        Left = (screenW - ActualWidth) / 2.0;
-        Top = screenH - Height - 10;
+        Left = Math.Round((screenW - ActualWidth) / 2.0);
+        Top = Math.Round(screenH - Height - 6);
     }
 
     private void DockWindow_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -58,7 +60,12 @@ public partial class DockWindow : Window
             return;
         }
 
-        // Auto-hide in fullscreen games/videos
+        // Keep Windows taskbar hidden while Bottom Dock is active (if enabled)
+        if (_settings.Current.HideWindowsTaskbar)
+        {
+            Win32Helper.SetWindowsTaskbarVisible(false);
+        }
+
         if (_settings.Current.GameModeAutoHide)
         {
             var hwnd = new WindowInteropHelper(this).Handle;
@@ -82,56 +89,45 @@ public partial class DockWindow : Window
         int pct = Math.Min(100, (int)Math.Round(pwr.BatteryLifePercent * 100));
         DockBatteryText.Text = $"{pct}%";
 
-        // Rebuild dynamic open app icons
         var apps = OpenAppsService.GetOpenWindows();
+        var sig = string.Join("|", apps.Select(a => $"{a.Hwnd}:{a.IsActive}"));
+        if (sig == _lastAppsSignature) return; // Avoid rebuilding buttons while hovering!
+        _lastAppsSignature = sig;
+
         OpenAppsPanel.Children.Clear();
+        var dockBtnStyle = (Style)FindResource("DockAppButtonStyle");
 
         foreach (var app in apps)
         {
             var target = app;
             var stack = new StackPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
 
-            if (target.Icon != null)
+            var img = new System.Windows.Controls.Image
             {
-                stack.Children.Add(new System.Windows.Controls.Image
-                {
-                    Source = target.Icon,
-                    Width = 22,
-                    Height = 22
-                });
-            }
-            else
-            {
-                stack.Children.Add(new TextBlock
-                {
-                    Text = target.Title.Length > 0 ? target.Title[..1].ToUpperInvariant() : "A",
-                    Foreground = (System.Windows.Media.Brush)FindResource("TextPrimaryBrush"),
-                    FontSize = 13,
-                    FontWeight = FontWeights.Bold,
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center
-                });
-            }
+                Source = target.Icon,
+                Width = 26,
+                Height = 26
+            };
+            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+            stack.Children.Add(img);
 
-            // macOS running/active indicator dot under icon
             stack.Children.Add(new Ellipse
             {
-                Width = target.IsActive ? 10 : 4,
+                Width = target.IsActive ? 12 : 4,
                 Height = 3.5,
                 Margin = new Thickness(0, 3, 0, 0),
                 Fill = target.IsActive
                     ? (System.Windows.Media.Brush)FindResource("AccentBrush")
-                    : new SolidColorBrush(System.Windows.Media.Color.FromArgb(140, 255, 255, 255))
+                    : new SolidColorBrush(System.Windows.Media.Color.FromArgb(165, 255, 255, 255))
             });
 
             var btn = new System.Windows.Controls.Button
             {
-                Style = (Style)FindResource("PillButtonStyle"),
-                Padding = new Thickness(7, 4, 7, 3),
-                Margin = new Thickness(2, 0, 2, 0),
+                Style = dockBtnStyle,
                 ToolTip = target.Title,
                 Content = stack
             };
-            btn.Click += (_, _) => OpenAppsService.FocusWindow(target.Hwnd);
+            btn.Click += (_, _) => OpenAppsService.ToggleFocusOrMinimize(target.Hwnd);
             OpenAppsPanel.Children.Add(btn);
         }
     }
@@ -153,6 +149,6 @@ public partial class DockWindow : Window
 
     private void QuickSettings_Click(object sender, RoutedEventArgs e)
     {
-        OpenAppsService.SendWinKeyCombo(0x41); // Win+A (Windows 11 Quick Settings Control Center!)
+        OpenAppsService.SendWinKeyCombo(0x41); // Win+A
     }
 }

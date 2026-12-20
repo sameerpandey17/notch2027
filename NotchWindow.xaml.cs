@@ -14,12 +14,12 @@ namespace Notch2027;
 
 public partial class NotchWindow : Window
 {
-    private const double CollapsedWidth = 236;
-    private const double CollapsedHeight = 34;
-    private const double TuckedWidth = 128;
-    private const double TuckedHeight = 8;
-    private const double ExpandedWidth = 596;
-    private const double ExpandedHeight = 258;
+    private const double CollapsedWidth = 206;
+    private const double CollapsedHeight = 32;
+    private const double TuckedWidth = 112;
+    private const double TuckedHeight = 7;
+    private const double ExpandedWidth = 576;
+    private const double ExpandedHeight = 248;
     private const int HotkeyIdPlanner = 9001;
 
     private readonly SettingsService _settings;
@@ -210,7 +210,7 @@ public partial class NotchWindow : Window
         }
         else
         {
-            PillStatusText.Text = "Notch 2027";
+            PillStatusText.Text = "Notch";
             PillDot.Fill = (System.Windows.Media.Brush)FindResource("AccentBrush");
         }
     }
@@ -293,23 +293,27 @@ public partial class NotchWindow : Window
         LoadPanel(key);
     }
 
+    private void CycleTab(int delta)
+    {
+        if (_enabledTabs.Count <= 1) return;
+        int idx = _enabledTabs.FindIndex(t => t.Key == _activeTab);
+        if (idx < 0) idx = 0;
+        int next = (idx + delta + _enabledTabs.Count) % _enabledTabs.Count;
+        SelectTab(_enabledTabs[next].Key);
+    }
+
+    private void PrevTab_Click(object sender, RoutedEventArgs e) => CycleTab(-1);
+    private void NextTab_Click(object sender, RoutedEventArgs e) => CycleTab(+1);
+
     private void NotchShell_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (!_isExpanded || _enabledTabs.Count <= 1) return;
         if ((DateTime.Now - _lastScrollSwitch).TotalMilliseconds < 140) return;
 
-        // Don't hijack scrolling inside a scrollable panel if it has scrollable content (e.g., Settings)
         if (_activeTab == "Settings") return;
 
         _lastScrollSwitch = DateTime.Now;
-        int idx = _enabledTabs.FindIndex(t => t.Key == _activeTab);
-        if (idx < 0) idx = 0;
-
-        int next = e.Delta < 0
-            ? (idx + 1) % _enabledTabs.Count
-            : (idx - 1 + _enabledTabs.Count) % _enabledTabs.Count;
-
-        SelectTab(_enabledTabs[next].Key);
+        CycleTab(e.Delta < 0 ? +1 : -1);
         e.Handled = true;
     }
 
@@ -454,9 +458,12 @@ public partial class NotchWindow : Window
 
     private void ThemeQuickBtn_Click(object sender, RoutedEventArgs e)
     {
-        var next = _settings.Current.Theme == AppTheme.ReelDark
-            ? AppTheme.LiquidGlass
-            : AppTheme.ReelDark;
+        var next = _settings.Current.Theme switch
+        {
+            AppTheme.FrostedGrain => AppTheme.LiquidGlass,
+            AppTheme.LiquidGlass => AppTheme.ReelDark,
+            _ => AppTheme.FrostedGrain
+        };
         _settings.Current.Theme = next;
         ThemeService.ApplyTheme(next);
         _settings.Save();

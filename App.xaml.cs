@@ -23,10 +23,10 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
-        DispatcherUnhandledException += (_, args) =>
-        {
-            args.Handled = true;
-        };
+        // Safety net: ALWAYS restore Windows Taskbar if the app exits or crashes!
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Win32Helper.SetWindowsTaskbarVisible(true);
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => Win32Helper.SetWindowsTaskbarVisible(true);
+        DispatcherUnhandledException += (_, args) => { args.Handled = true; };
 
         _settings = new SettingsService();
         ThemeService.ApplyTheme(_settings.Current.Theme);
@@ -34,17 +34,19 @@ public partial class App : System.Windows.Application
 
         _plannerDb = new PlannerDbService();
         _media = new MediaService();
-        _focus = new FocusTimerService();
+        _focus = new FocusTimerService(_settings, _plannerDb);
         _clipboard = new ClipboardHistoryService();
         _weather = new WeatherService();
 
-        _desktopWindow = new DesktopWindow(_settings, _plannerDb, _media, _weather);
+        _desktopWindow = new DesktopWindow(_settings, _plannerDb, _media, _focus, _weather);
         if (_settings.Current.ShowDesktopLayer)
             _desktopWindow.Show();
 
         _dockWindow = new DockWindow(_settings);
         if (_settings.Current.ShowBottomDock)
             _dockWindow.Show();
+
+        SyncTaskbarVisibility();
 
         _notchWindow = new NotchWindow(
             _settings,
@@ -82,6 +84,8 @@ public partial class App : System.Windows.Application
                     }
                     else _dockWindow.Hide();
                 }
+
+                SyncTaskbarVisibility();
             });
 
         _notchWindow.Show();
@@ -94,14 +98,23 @@ public partial class App : System.Windows.Application
         _tray.TogglePlannerRequested += () => _desktopWindow.ToggleInteractiveMode();
         _tray.SwitchThemeRequested += () =>
         {
-            var next = _settings.Current.Theme == AppTheme.ReelDark
-                ? AppTheme.LiquidGlass
-                : AppTheme.ReelDark;
+            var next = _settings.Current.Theme switch
+            {
+                AppTheme.FrostedGrain => AppTheme.LiquidGlass,
+                AppTheme.LiquidGlass => AppTheme.ReelDark,
+                _ => AppTheme.FrostedGrain
+            };
             _settings.Current.Theme = next;
             ThemeService.ApplyTheme(next);
             _settings.Save();
         };
         _tray.OpenSettingsRequested += () => _notchWindow.ExpandToSettings();
+        _tray.RestoreTaskbarRequested += () =>
+        {
+            _settings.Current.HideWindowsTaskbar = false;
+            _settings.Save();
+            Win32Helper.SetWindowsTaskbarVisible(true);
+        };
         _tray.ExitRequested += () => Shutdown();
 
         await _media.InitializeAsync();
@@ -111,8 +124,16 @@ public partial class App : System.Windows.Application
         Win32Helper.EmptyWorkingSet(Process.GetCurrentProcess().Handle);
     }
 
+    private void SyncTaskbarVisibility()
+    {
+        if (_settings == null) return;
+        bool hideNative = _settings.Current.ShowBottomDock && _settings.Current.HideWindowsTaskbar;
+        Win32Helper.SetWindowsTaskbarVisible(!hideNative);
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
+        Win32Helper.SetWindowsTaskbarVisible(true);
         _tray?.Dispose();
         _clipboard?.Dispose();
         _media?.Dispose();

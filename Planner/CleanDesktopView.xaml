@@ -3,145 +3,393 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctl="clr-namespace:Notch2027.Controls">
     <Grid>
-        <!-- TOP-LEFT: Minimal NOW PLAYING vertical bar (matches 2nd screenshot) -->
-        <Grid x:Name="NowPlayingWidget" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,14,0,0">
-            <StackPanel Orientation="Horizontal">
-                <Border Width="2" Height="56" Background="#CCFFFFFF" CornerRadius="1" Margin="0,0,12,0"/>
-                <StackPanel VerticalAlignment="Center" MaxWidth="260">
-                    <TextBlock Text="NOW PLAYING" Foreground="#B8FFFFFF" FontFamily="{StaticResource MacFont}"
-                               FontSize="10.5" FontWeight="SemiBold" Margin="0,0,0,3"/>
-                    <TextBlock x:Name="CleanTrackTitle" Text="Nothing playing" Foreground="#FFFFFF"
-                               FontFamily="{StaticResource MacFont}" FontSize="14.5" FontWeight="SemiBold"
-                               TextTrimming="CharacterEllipsis"/>
-                    <TextBlock x:Name="CleanTrackArtist" Text="Play Spotify or YouTube" Foreground="#A8FFFFFF"
-                               FontSize="11.5" TextTrimming="CharacterEllipsis"/>
-                </StackPanel>
-            </StackPanel>
-        </Grid>
-
-        <!-- TOP-CENTER: Iconic Spaced Day of Week + Date + Minimal Time (matches 2nd screenshot!) -->
-        <StackPanel x:Name="ClockDateWidget" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,12,0,0">
+        <!-- ==================== CENTER: HERO DATE, TIME & MICRO WEATHER (Target SS 1) ==================== -->
+        <StackPanel x:Name="ClockDateWidget" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,14,0,0">
             <TextBlock x:Name="BigDayText" Text="S  U  N  D  A  Y"
-                       Foreground="#F8FFFFFF"
+                       Foreground="#FFFFFF"
                        FontFamily="Segoe UI Variable Display Light, Segoe UI Light"
-                       FontSize="54" FontWeight="Light"
+                       FontSize="52" FontWeight="Light"
                        HorizontalAlignment="Center"/>
-            <TextBlock x:Name="BigDateText" Text="20 DECEMBER, 2026."
-                       Foreground="#E8FFFFFF"
+            <TextBlock x:Name="BigDateText" Text="20 DECEMBER, 2026"
+                       Foreground="#EEFFFFFF"
                        FontFamily="{StaticResource MacFont}"
-                       FontSize="15.5" FontWeight="Medium"
-                       HorizontalAlignment="Center" Margin="0,4,0,4"/>
-            <TextBlock x:Name="BigTimeText" Text="- 16:00 -"
-                       Foreground="{DynamicResource GoldBrush}"
-                       FontFamily="{StaticResource MacFont}"
-                       FontSize="18" FontWeight="SemiBold"
-                       HorizontalAlignment="Center"/>
+                       FontSize="14.5" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" Margin="0,2,0,10"/>
+
+            <!-- Framed Time: — 16:51 — -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border Width="22" Height="1.2" Background="#77FFFFFF" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <TextBlock x:Name="BigTimeText" Text="16:51"
+                           Foreground="#FFFFFF"
+                           FontFamily="{StaticResource MacFont}"
+                           FontSize="24" FontWeight="Light" VerticalAlignment="Center"/>
+                <Border Width="22" Height="1.2" Background="#77FFFFFF" VerticalAlignment="Center" Margin="12,0,0,0"/>
+            </StackPanel>
+
+            <!-- Micro Weather & City line right below time -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
+                <Ellipse Width="8" Height="8" Fill="{DynamicResource GoldBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="HeroWeatherText" Text="19°C · New Delhi"
+                           Foreground="#E4FFFFFF" FontFamily="{StaticResource MacTextFont}"
+                           FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center"/>
+            </StackPanel>
         </StackPanel>
 
-        <!-- TOP-RIGHT: 2x2 Minimal Circular System Rings (CPU, Battery, RAM, 2027 %) -->
-        <UniformGrid x:Name="SystemRingsWidget" Columns="2" Rows="2"
-                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,14,8,0">
-            <!-- CPU -->
-            <StackPanel Orientation="Horizontal" Margin="0,0,18,12">
-                <Grid Width="36" Height="36" Margin="0,0,8,0">
-                    <Ellipse Stroke="#38FFFFFF" StrokeThickness="2.5"/>
-                    <Ellipse x:Name="CpuRing" Stroke="#FFFFFF" StrokeThickness="2.5" RenderTransformOrigin="0.5,0.5">
-                        <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
-                    </Ellipse>
+        <!-- ==================== LEFT COLUMN: ASYMMETRIC APPLE WIDGETKIT STACK (Target SS 1) ==================== -->
+        <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,8,0,0" Width="378">
+            <!-- Row 1: Weather (146px) + Calendar (220px) -->
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="146"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- 1. Rich Weather Card with colorful sun+cloud + blue wave curve -->
+                <Border x:Name="WeatherWidget" Grid.Column="0" Style="{StaticResource GlassCardStyle}"
+                        Height="178" Padding="0" CornerRadius="20" ClipToBounds="True">
+                    <Grid>
+                        <!-- Translucent layered blue temperature wave at bottom -->
+                        <Path Data="M 0,152 Q 38,136 74,148 T 146,142 L 146,178 L 0,178 Z" IsHitTestVisible="False">
+                            <Path.Fill>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#4438BDF8" Offset="0"/>
+                                    <GradientStop Color="#1438BDF8" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Path.Fill>
+                        </Path>
+                        <Path Data="M 0,152 Q 38,136 74,148 T 146,142" Stroke="#9938BDF8" StrokeThickness="1.5" IsHitTestVisible="False"/>
+
+                        <StackPanel Margin="14,14,14,14">
+                            <!-- Colorful drawn Sun + Cloud icon -->
+                            <Grid Width="36" Height="28" HorizontalAlignment="Left" Margin="0,0,0,6">
+                                <Ellipse Width="16" Height="16" Fill="#FBBF24" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,0,0,0"/>
+                                <Path Data="M 10,22 L 28,22 A 6,6 0 0,0 28,11 A 8,8 0 0,0 13,9 A 5,5 0 0,0 10,22 Z" Fill="#F8FAFC"/>
+                            </Grid>
+
+                            <TextBlock x:Name="CleanWxTemp" Text="19°"
+                                       Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}"
+                                       FontSize="36" FontWeight="SemiBold" Margin="0,-2,0,4"/>
+                            <TextBlock x:Name="CleanWxCond" Text="Partly cloudy"
+                                       Foreground="#E6FFFFFF" FontSize="11.5" FontWeight="Medium"/>
+                            <TextBlock x:Name="CleanWxCity" Text="New Delhi"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5"
+                                       TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- 2. Apple Calendar Card with < > month switcher -->
+                <Border x:Name="CalendarWidget" Grid.Column="2" Style="{StaticResource GlassCardStyle}"
+                        Height="178" Padding="14,12" CornerRadius="20">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="2,0,2,8">
+                            <TextBlock x:Name="CalMonthText" Text="DECEMBER"
+                                       Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}"
+                                       FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="‹" Style="{StaticResource PillButtonStyle}" Padding="5,1" FontSize="13" Click="CalPrev_Click"/>
+                                <Button Content="›" Style="{StaticResource PillButtonStyle}" Padding="5,1" FontSize="13" Click="CalNext_Click"/>
+                            </StackPanel>
+                        </Grid>
+                        <UniformGrid Grid.Row="1" Columns="7" Margin="0,0,0,4">
+                            <TextBlock Text="S" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="M" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="T" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="W" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="T" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="F" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="S" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                        </UniformGrid>
+                        <UniformGrid x:Name="CalDaysGrid" Grid.Row="2" Columns="7"/>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Row 2: Focus Dial (146px) + Water Glass (220px) -->
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="146"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- 3. Coral-to-Violet Gradient Focus Dial -->
+                <Border x:Name="FocusDialWidget" Grid.Column="0" Style="{StaticResource GlassCardStyle}"
+                        Height="144" Padding="10" CornerRadius="20">
+                    <Grid Width="116" Height="116" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Ellipse Stroke="#2EFFFFFF" StrokeThickness="6"/>
+                        <Ellipse x:Name="CleanFocusRing" StrokeThickness="6"
+                                 StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.Stroke>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#FF6B8B" Offset="0"/>
+                                    <GradientStop Color="#92A8FF" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Ellipse.Stroke>
+                            <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock x:Name="CleanFocusTime" Text="25:00"
+                                       Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}"
+                                       FontSize="20" FontWeight="Bold" HorizontalAlignment="Center"/>
+                            <Button x:Name="CleanFocusToggleBtn" Style="{StaticResource PillButtonStyle}"
+                                    Padding="8,5" Margin="0,4,0,0" Click="CleanFocusToggle_Click"
+                                    ToolTip="Start / Pause Focus Timer">
+                                <Path x:Name="CleanFocusIcon" Data="{StaticResource IconPlay}"
+                                      Style="{StaticResource MacIconStyle}" Width="12" Height="12"
+                                      Fill="#FFFFFF" Stroke="#FFFFFF"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- 4. Tapered 3D Water Glass Card -->
+                <Border x:Name="HydrationWidget" Grid.Column="2" Style="{StaticResource GlassCardStyle}"
+                        Height="144" Padding="14,12" CornerRadius="20">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Orientation="Horizontal">
+                            <Path Data="{StaticResource IconDroplet}" Style="{StaticResource MacIconStyle}"
+                                  Width="12" Height="12" Stroke="{DynamicResource MacBlueBrush}" Margin="0,0,6,0"/>
+                            <TextBlock Text="WATER" Style="{StaticResource MicroLabelStyle}" Foreground="#E8FFFFFF"/>
+                        </StackPanel>
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <ctl:AnimatedWaterGlass x:Name="CleanWaterGlass" Grid.Column="0" Width="54" Height="74" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                <TextBlock x:Name="CleanWaterText" Text="0" Foreground="#FFFFFF"
+                                           FontFamily="{StaticResource MacFont}" FontSize="28" FontWeight="Bold"/>
+                                <TextBlock Text="/ 8 cups" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11.5"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                <Button Content="−" Style="{StaticResource CircleIconButtonStyle}" Width="24" Height="24" Margin="0,0,5,0" Click="CleanWaterMinus_Click"/>
+                                <Button Content="+" Style="{StaticResource AccentButtonStyle}" Width="26" Height="26" Padding="0" Click="CleanWaterPlus_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Row 3: Quick Notes Checklist Card (Target SS 1) -->
+            <Border x:Name="QuickNoteWidget" Style="{StaticResource GlassCardStyle}" Padding="16,13" CornerRadius="20" Height="168">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{StaticResource IconPen}" Style="{StaticResource MacIconStyle}"
+                                  Width="13" Height="13" Stroke="{DynamicResource GoldBrush}" Margin="0,0,8,0"/>
+                            <TextBlock Text="Quick Notes" Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}"
+                                       FontSize="13.5" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBlock x:Name="QuickNoteStatus" Text="Saved" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <Ellipse Width="7" Height="7" Fill="{DynamicResource SuccessBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="QuickNoteListStack"/>
+                    </ScrollViewer>
+
+                    <Border Grid.Row="2" Background="#1EFFFFFF" CornerRadius="8" Padding="8,4" Margin="0,6,0,0">
+                        <TextBox x:Name="QuickNoteInput" Background="Transparent" BorderThickness="0"
+                                 Foreground="#FFFFFF" CaretBrush="{DynamicResource GoldBrush}"
+                                 FontSize="11.5" KeyDown="QuickNoteInput_KeyDown"
+                                 ToolTip="Type a quick note &amp; press Enter"/>
+                    </Border>
                 </Grid>
-                <StackPanel VerticalAlignment="Center" Width="76">
-                    <TextBlock x:Name="CpuLabel" Text="cpu: 0%" Foreground="#FFFFFF" FontSize="11" FontWeight="SemiBold"/>
-                    <TextBlock Text="Processor" Foreground="#99FFFFFF" FontSize="9.5"/>
-                </StackPanel>
-            </StackPanel>
+            </Border>
+        </StackPanel>
 
-            <!-- Battery -->
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                <Grid Width="36" Height="36" Margin="0,0,8,0">
-                    <Ellipse Stroke="#38FFFFFF" StrokeThickness="2.5"/>
-                    <Ellipse x:Name="BattRing" Stroke="{DynamicResource SuccessBrush}" StrokeThickness="2.5" RenderTransformOrigin="0.5,0.5">
-                        <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
-                    </Ellipse>
+        <!-- ==================== RIGHT COLUMN: REMINDERS, MEDIA, TELEMETRY (Target SS 1) ==================== -->
+        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,4,0" Width="344">
+            <!-- 5. Gentle Reminders Card with Mint Dots & Pink + Button -->
+            <Border x:Name="RemindersWidget" Style="{StaticResource GlassCardStyle}" Padding="16,14" CornerRadius="20" Margin="0,0,0,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0">
+                        <TextBlock x:Name="RemindersCountText" Text="0" Foreground="#FFFFFF"
+                                   FontFamily="{StaticResource MacFont}" FontSize="30" FontWeight="Bold"/>
+                        <Button Style="{StaticResource CircleIconButtonStyle}" Width="28" Height="28"
+                                Background="{DynamicResource CoralBrush}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                Click="ToggleQuickAddReminder_Click" ToolTip="Add reminder">
+                            <Path Data="{StaticResource IconPlus}" Style="{StaticResource MacIconStyle}"
+                                  Width="12" Height="12" Stroke="#FFFFFF" StrokeThickness="2.2"/>
+                        </Button>
+                    </Grid>
+                    <TextBlock Grid.Row="1" Text="gentle reminders · today's plan"
+                               Foreground="{DynamicResource CoralBrush}" FontFamily="{StaticResource MacTextFont}"
+                               FontSize="11.5" FontWeight="SemiBold" Margin="0,0,0,8"/>
+
+                    <!-- Inline quick-add bar (toggles when pink + is clicked) -->
+                    <Border x:Name="ReminderAddBar" Grid.Row="2" Visibility="Collapsed"
+                            Background="#24FFFFFF" CornerRadius="8" Padding="8,5" Margin="0,0,0,8">
+                        <TextBox x:Name="ReminderAddInput" Background="Transparent" BorderThickness="0"
+                                 Foreground="#FFFFFF" CaretBrush="{DynamicResource CoralBrush}" FontSize="11.5"
+                                 KeyDown="ReminderAddInput_KeyDown"/>
+                    </Border>
+
+                    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" MaxHeight="132">
+                        <StackPanel x:Name="CleanRemindersStack"/>
+                    </ScrollViewer>
                 </Grid>
-                <StackPanel VerticalAlignment="Center" Width="76">
-                    <TextBlock x:Name="BattLabel" Text="battery: 100%" Foreground="#FFFFFF" FontSize="11" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="BattSub" Text="plugged in" Foreground="#99FFFFFF" FontSize="9.5"/>
-                </StackPanel>
-            </StackPanel>
-
-            <!-- RAM -->
-            <StackPanel Orientation="Horizontal" Margin="0,0,18,0">
-                <Grid Width="36" Height="36" Margin="0,0,8,0">
-                    <Ellipse Stroke="#38FFFFFF" StrokeThickness="2.5"/>
-                    <Ellipse x:Name="RamRing" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2.5" RenderTransformOrigin="0.5,0.5">
-                        <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
-                    </Ellipse>
-                </Grid>
-                <StackPanel VerticalAlignment="Center" Width="76">
-                    <TextBlock x:Name="RamLabel" Text="ram: 0%" Foreground="#FFFFFF" FontSize="11" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="RamSub" Text="0 / 16 GB" Foreground="#99FFFFFF" FontSize="9.5"/>
-                </StackPanel>
-            </StackPanel>
-
-            <!-- 2027 Progress -->
-            <StackPanel Orientation="Horizontal">
-                <Grid Width="36" Height="36" Margin="0,0,8,0">
-                    <Ellipse Stroke="#38FFFFFF" StrokeThickness="2.5"/>
-                    <Ellipse x:Name="YearRing" Stroke="{DynamicResource GoldBrush}" StrokeThickness="2.5" RenderTransformOrigin="0.5,0.5">
-                        <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
-                    </Ellipse>
-                </Grid>
-                <StackPanel VerticalAlignment="Center" Width="76">
-                    <TextBlock x:Name="YearLabel" Text="2026: 97%" Foreground="#FFFFFF" FontSize="11" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="YearSub" Text="11d to 2027" Foreground="#99FFFFFF" FontSize="9.5"/>
-                </StackPanel>
-            </StackPanel>
-        </UniformGrid>
-
-        <!-- BOTTOM-LEFT: Minimal Glass Hydration Widget -->
-        <Border x:Name="HydrationWidget" Style="{StaticResource GlassCardStyle}"
-                HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8,0,0,28" Padding="12">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <ctl:AnimatedWaterGlass x:Name="CleanWaterGlass" Width="40" Height="54" Margin="0,0,10,0"/>
-                <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                    <TextBlock Text="WATER" Style="{StaticResource MicroLabelStyle}"/>
-                    <TextBlock x:Name="CleanWaterText" Text="0 / 8" Foreground="{DynamicResource GoldBrush}"
-                               FontFamily="{StaticResource MacFont}" FontSize="20" FontWeight="Bold"/>
-                </StackPanel>
-                <Button Content="+" Style="{StaticResource AccentButtonStyle}" Width="28" Height="28" Padding="0"
-                        VerticalAlignment="Center" Click="CleanWaterPlus_Click"/>
-            </StackPanel>
-        </Border>
-
-        <!-- BOTTOM-RIGHT: Weather + Customize Clean Widgets Toggle -->
-        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,28" Orientation="Horizontal">
-            <Border x:Name="WeatherWidget" Style="{StaticResource GlassCardStyle}" Padding="12,8" Margin="0,0,10,0">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock x:Name="CleanWxIcon" Text="🌤" FontSize="20" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock x:Name="CleanWxTemp" Text="--°C" Foreground="{DynamicResource GoldBrush}"
-                                   FontFamily="{StaticResource MacFont}" FontSize="16" FontWeight="Bold"/>
-                        <TextBlock x:Name="CleanWxCity" Text="Weather" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10.5"/>
-                    </StackPanel>
-                </StackPanel>
             </Border>
 
-            <Button Content="Customize" Style="{StaticResource PillButtonStyle}"
-                    Background="#4414161D" BorderBrush="#38FFFFFF" BorderThickness="1"
-                    VerticalAlignment="Bottom" Padding="12,8" Click="CustomizeBtn_Click"/>
+            <!-- 6. Now Playing Card with Centered Glowing Periwinkle Play Button -->
+            <Border x:Name="NowPlayingWidget" Style="{StaticResource GlassCardStyle}" Padding="14" CornerRadius="20" Margin="0,0,0,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="62"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Width="62" Height="62" CornerRadius="12" Background="#24FFFFFF" ClipToBounds="True">
+                        <Grid>
+                            <Path x:Name="CleanMediaFallback" Data="{StaticResource IconMusic}" Style="{StaticResource MacIconStyle}"
+                                  Width="22" Height="22" Stroke="{DynamicResource AccentBrush}"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Image x:Name="CleanAlbumArt" Stretch="UniformToFill"/>
+                        </Grid>
+                    </Border>
+
+                    <Grid Grid.Column="2" VerticalAlignment="Center">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock x:Name="CleanTrackTitle" Grid.Row="0" Text="Nothing playing"
+                                   Foreground="#FFFFFF" FontFamily="{StaticResource MacFont}"
+                                   FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="CleanTrackArtist" Grid.Row="1" Text="Play Spotify or YouTube"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"
+                                   TextTrimming="CharacterEllipsis" Margin="0,1,0,8"/>
+                        <Grid Grid.Row="2">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Style="{StaticResource PillButtonStyle}" Padding="7,5" Margin="0,0,8,0" Click="CleanPrev_Click">
+                                    <Path Data="{StaticResource IconPrev}" Style="{StaticResource MacIconStyle}" Width="11" Height="11" Fill="#FFFFFF" Stroke="#FFFFFF"/>
+                                </Button>
+                                <Button Style="{StaticResource AccentButtonStyle}" Width="34" Height="34" Padding="0" Margin="0,0,8,0" Click="CleanPlayPause_Click">
+                                    <Path x:Name="CleanPlayIcon" Data="{StaticResource IconPlay}" Style="{StaticResource MacIconStyle}" Width="12" Height="12" Fill="#0A0C12" Stroke="#0A0C12"/>
+                                </Button>
+                                <Button Style="{StaticResource PillButtonStyle}" Padding="7,5" Click="CleanNext_Click">
+                                    <Path Data="{StaticResource IconNext}" Style="{StaticResource MacIconStyle}" Width="11" Height="11" Fill="#FFFFFF" Stroke="#FFFFFF"/>
+                                </Button>
+                            </StackPanel>
+                            <Ellipse Width="12" Height="12" Fill="{DynamicResource SuccessBrush}" Opacity="0.9"
+                                     HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- 7. Thicker Colored System Telemetry Rings Card -->
+            <Border x:Name="SystemRingsWidget" Style="{StaticResource GlassCardStyle}" Padding="16,14" CornerRadius="20">
+                <UniformGrid Columns="2" Rows="2">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,10,12">
+                        <Grid Width="38" Height="38" Margin="0,0,10,0">
+                            <Ellipse Stroke="#2EFFFFFF" StrokeThickness="4"/>
+                            <Ellipse x:Name="CpuRing" Stroke="{DynamicResource MacBlueBrush}" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                            </Ellipse>
+                        </Grid>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="CpuLabel" Text="CPU 0%" Foreground="#FFFFFF" FontSize="12" FontWeight="Bold"/>
+                            <TextBlock Text="Processor" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="4,0,0,12">
+                        <Grid Width="38" Height="38" Margin="0,0,10,0">
+                            <Ellipse Stroke="#2EFFFFFF" StrokeThickness="4"/>
+                            <Ellipse x:Name="BattRing" Stroke="{DynamicResource SuccessBrush}" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                            </Ellipse>
+                        </Grid>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="BattLabel" Text="100%" Foreground="#FFFFFF" FontSize="12" FontWeight="Bold"/>
+                            <TextBlock x:Name="BattSub" Text="Plugged In" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
+                        <Grid Width="38" Height="38" Margin="0,0,10,0">
+                            <Ellipse Stroke="#2EFFFFFF" StrokeThickness="4"/>
+                            <Ellipse x:Name="RamRing" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                            </Ellipse>
+                        </Grid>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="RamLabel" Text="RAM 0%" Foreground="#FFFFFF" FontSize="12" FontWeight="Bold"/>
+                            <TextBlock x:Name="RamSub" Text="0 / 16 GB" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="4,0,0,0">
+                        <Grid Width="38" Height="38" Margin="0,0,10,0">
+                            <Ellipse Stroke="#2EFFFFFF" StrokeThickness="4"/>
+                            <Ellipse x:Name="YearRing" Stroke="{DynamicResource GoldBrush}" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                            </Ellipse>
+                        </Grid>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="YearLabel" Text="2026 97%" Foreground="#FFFFFF" FontSize="12" FontWeight="Bold"/>
+                            <TextBlock x:Name="YearSub" Text="11d to 2027" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="10"/>
+                        </StackPanel>
+                    </StackPanel>
+                </UniformGrid>
+            </Border>
         </StackPanel>
 
-        <!-- Customize Popover Card -->
+        <!-- ==================== BOTTOM-RIGHT: CUSTOMIZE DRAWER ==================== -->
+        <Button Style="{StaticResource PillButtonStyle}"
+                Background="#A8131824" BorderBrush="#48FFFFFF" BorderThickness="1"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,10"
+                Padding="13,7" Click="CustomizeBtn_Click">
+            <StackPanel Orientation="Horizontal">
+                <Path Data="{StaticResource IconGear}" Style="{StaticResource MacIconStyle}" Width="12" Height="12" Margin="0,0,6,0" Stroke="#FFFFFF"/>
+                <TextBlock Text="Customize Widgets" Foreground="#FFFFFF" FontSize="11.5" FontWeight="Medium"/>
+            </StackPanel>
+        </Button>
+
         <Border x:Name="CustomizePopup" Visibility="Collapsed"
-                Style="{StaticResource GlassCardStyle}" Width="220"
-                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,76">
+                Style="{StaticResource GlassCardStyle}" Width="244" CornerRadius="20"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,52">
             <StackPanel>
-                <TextBlock Text="CLEAN MODE WIDGETS" Style="{StaticResource MicroLabelStyle}" Margin="0,0,0,10"/>
-                <CheckBox x:Name="ChkClockDate" Content="Big Date &amp; Time" Style="{StaticResource ToggleSwitchStyle}" FontSize="11.5" Margin="0,0,0,7" Click="WidgetToggle_Click" Tag="ClockDate"/>
-                <CheckBox x:Name="ChkNowPlaying" Content="Now Playing" Style="{StaticResource ToggleSwitchStyle}" FontSize="11.5" Margin="0,0,0,7" Click="WidgetToggle_Click" Tag="NowPlaying"/>
-                <CheckBox x:Name="ChkSystemRings" Content="System Rings" Style="{StaticResource ToggleSwitchStyle}" FontSize="11.5" Margin="0,0,0,7" Click="WidgetToggle_Click" Tag="SystemRings"/>
-                <CheckBox x:Name="ChkHydration" Content="Water Glass" Style="{StaticResource ToggleSwitchStyle}" FontSize="11.5" Margin="0,0,0,7" Click="WidgetToggle_Click" Tag="Hydration"/>
-                <CheckBox x:Name="ChkWeather" Content="Weather Pill" Style="{StaticResource ToggleSwitchStyle}" FontSize="11.5" Click="WidgetToggle_Click" Tag="Weather"/>
+                <TextBlock Text="WIDGETKIT STUDIO" Style="{StaticResource MicroLabelStyle}" Margin="0,0,0,10"/>
+                <CheckBox x:Name="ChkClockDate" Content="Hero Date &amp; Time" Style="{StaticResource ToggleSwitchStyle}" FontSize="11.5" Margin="0,0,0,7" Click="WidgetToggle_Click" Tag="ClockDate"/>
+                <CheckBox x:Name="ChkWeather" Content="Weather Card" Style="{StaticResource ToggleSwitchStyle}" FontSize="11.5" Margin="0,0,0,7" Click="WidgetToggle_Click" Tag="Weather"/>
+                <CheckBox x:Name="ChkCalendar" Content="Calendar Month" Style="{StaticResource ToggleSwitchStyle}" FontSize="11.5" Margin="0,0,0,7" Click="WidgetToggle_Click" Tag="Calendar"/>
+                <CheckBox x:Name="ChkFocusDial" Content="Focus Dial" Style="{StaticResource ToggleSwitchStyle}" FontSize="11.5" Margin="0,0,0,7" Click="WidgetToggle_Click" Tag="FocusDial"/>
+                <CheckBox x:Name="ChkHydration" Content="Liquid Water Glass" Style="{StaticResource ToggleSwitchStyle}" FontSize="11.5" Margin="0,0,0,7" Click="WidgetToggle_Click" Tag="Hydration"/>
+                <CheckBox x:Name="ChkQuickNote" Content="Quick Notes" Style="{StaticResource ToggleSwitchStyle}" FontSize="11.5" Margin="0,0,0,7" Click="WidgetToggle_Click" Tag="QuickNote"/>
+                <CheckBox x:Name="ChkReminders" Content="Gentle Reminders" Style="{StaticResource ToggleSwitchStyle}" FontSize="11.5" Margin="0,0,0,7" Click="WidgetToggle_Click" Tag="Reminders"/>
+                <CheckBox x:Name="ChkNowPlaying" Content="Now Playing Card" Style="{StaticResource ToggleSwitchStyle}" FontSize="11.5" Margin="0,0,0,7" Click="WidgetToggle_Click" Tag="NowPlaying"/>
+                <CheckBox x:Name="ChkSystemRings" Content="System Telemetry" Style="{StaticResource ToggleSwitchStyle}" FontSize="11.5" Click="WidgetToggle_Click" Tag="SystemRings"/>
             </StackPanel>
         </Border>
     </Grid>

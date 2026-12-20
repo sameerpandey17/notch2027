@@ -5,7 +5,7 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="Themes/ReelDark.xaml"/>
+                <ResourceDictionary Source="Themes/FrostedGrain.xaml"/>
                 <ResourceDictionary Source="Themes/MacIcons.xaml"/>
                 <ResourceDictionary Source="Themes/SharedStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>

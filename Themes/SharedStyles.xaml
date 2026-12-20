@@ -1,25 +1,36 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Global macOS Typography Defaults -->
-    <FontFamily x:Key="MacFont">SF Pro Display, Segoe UI Variable Display, Segoe UI</FontFamily>
-    <FontFamily x:Key="MacTextFont">SF Pro Text, Segoe UI Variable Text, Segoe UI</FontFamily>
+    <!-- Bundled Inter Typography (Light 300, Regular 400, Medium 500, SemiBold 600, Bold 700) -->
+    <FontFamily x:Key="MacFont">pack://application:,,,/Assets/Fonts/#Inter, Segoe UI</FontFamily>
+    <FontFamily x:Key="MacTextFont">pack://application:,,,/Assets/Fonts/#Inter, Segoe UI</FontFamily>
 
-    <!-- Uppercase macOS widget header label -->
+    <!-- Default Inter font across all TextBlocks -->
+    <Style TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource MacTextFont}"/>
+        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal"/>
+        <Setter Property="TextOptions.TextRenderingMode" Value="ClearType"/>
+    </Style>
+
+    <Style TargetType="TextBox">
+        <Setter Property="FontFamily" Value="{StaticResource MacTextFont}"/>
+    </Style>
+
+    <!-- Uppercase micro label -->
     <Style x:Key="MicroLabelStyle" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
-        <Setter Property="FontSize" Value="10.5"/>
+        <Setter Property="FontSize" Value="11"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="FontFamily" Value="{StaticResource MacTextFont}"/>
     </Style>
 
-    <!-- macOS Vibrancy Glass Card with top-lit rim -->
+    <!-- Unified Glass Card with consistent 20px radius & specular top bevel -->
     <Style x:Key="GlassCardStyle" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="18"/>
-        <Setter Property="Padding" Value="14"/>
+        <Setter Property="CornerRadius" Value="20"/>
+        <Setter Property="Padding" Value="16"/>
     </Style>
 
     <!-- Crisp SF-Symbol Vector Icon Path -->
@@ -66,7 +77,23 @@
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Opacity" Value="0.82"/>
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.86"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="0.96" Duration="0:0:0.1"/>
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="0.96" Duration="0:0:0.1"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1.0" Duration="0:0:0.14"/>
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1.0" Duration="0:0:0.14"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
